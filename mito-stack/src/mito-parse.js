@@ -21,9 +21,9 @@ async function extractLines(data, pdfjs) {
 }
 
 const MITO_NUM_HEAD = [ // заголовок в отчёте → id показателя; номер в бланке зависит от комплектации
-  [/^\d+\.\s*Фагоцитоз/i, 'phag'], [/^\d+\.\s*Кислородный/i, 'nst'], [/^\d+\.\s*Оксидативный/i, 'os'],
-  [/^\d+\.\s*Кальци/i, 'ca'], [/^\d+\.\s*Белковый/i, 'prot'], [/^\d+\.\s*Митохондриальная активность/i, 'mito'],
-  [/^\d+\.\s*Уровень внутриклеточного/i, 'nadh']
+  [/^\d+\s*\.\s*Фагоцитоз/i, 'phag'], [/^\d+\s*\.\s*Кислородный/i, 'nst'], [/^\d+\s*\.\s*Оксидативный/i, 'os'],
+  [/^\d+\s*\.\s*Кальци/i, 'ca'], [/^\d+\s*\.\s*Белковый/i, 'prot'], [/^\d+\s*\.\s*Митохондриальная активность/i, 'mito'],
+  [/^\d+\s*\.\s*Уровень внутриклеточного/i, 'nadh']
 ];
 const MITO_CPX_HEAD = [ // блоки интерпретации проб (с двоеточием — раздел результатов, не сводка)
   [/^Работа I комплекса.*:$/i, 'c1'], [/^Работа II комплекса.*:$/i, 'c2'], [/^Работа III комплекса.*:$/i, 'c3'],
@@ -50,7 +50,17 @@ function mitoDetectVariant(found, cfg = MITO_CFG) {
 }
 const mitoVariant = id => MITO_CFG.variants.find(v => v.id === id) || MITO_CFG.variants[MITO_CFG.variants.length - 1];
 
+// в текстовом слое PDF встречаются неразрывные и тонкие пробелы — для поиска они должны быть обычными
+const MITO_SP = /[\u00a0\u2000-\u200a\u202f\u205f]/g;
+function mitoNormLines(lines) {
+  return lines.map(l => {
+    const f = (l.f || []).map(o => Object.assign({}, o, { s: String(o.s).replace(MITO_SP, ' ') }));
+    return Object.assign({}, l, { f, t: String(l.t == null ? f.map(o => o.s).join(' ') : l.t).replace(MITO_SP, ' ').replace(/\s+/g, ' ').trim() });
+  });
+}
+
 function parseReport(lines, rules) {
+  lines = mitoNormLines(lines);
   const T = lines.map(l => l.t);
   const res = { date: null, values: {}, complexes: {}, warnings: [], variant: null };
   const dm = T.join('\n').match(/Дата забора крови:\s*(\d{2}\.\d{2}\.\d{4})/);
@@ -83,7 +93,7 @@ function parseReport(lines, rules) {
   for (let i = gi; gi >= 0 && i < (ge < 0 ? T.length : ge); i++) (lines[i].f || []).forEach(o => {
     const s = o.s.trim(), h = MITO_PROBE_HEAD.find(([r]) => r.test(s));
     if (h) heads.push({ id: h[1], p: lines[i].page, y: lines[i].y, x: o.x });
-    else if (/^([+−-]\d+(?:[.,]\d+)?|0)%$/.test(s)) vals.push({ p: lines[i].page, y: lines[i].y, x: o.x, s: s.replace('−', '-') });
+    else if (/^([+−-]\d+(?:[.,]\d+)?|0(?:[.,]\d+)?)%$/.test(s)) vals.push({ p: lines[i].page, y: lines[i].y, x: o.x, s: s.replace('−', '-') });
   });
   const shift = {};
   vals.forEach(v => {
