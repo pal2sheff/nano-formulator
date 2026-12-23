@@ -718,22 +718,23 @@ details.zl > div { margin-top: 3px; font-size: 12.5px; }
 .ind { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 8px; min-width: 0; }
 .ind.unk { border-color: var(--crit); }
 .ih { font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
-.bub { position: absolute; bottom: calc(100% + 4px); transform: translateX(-50%); background: var(--ni-blue, var(--accent)); color: #fff; font-family: var(--mono); font-size: 12px; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.bub { position: absolute; bottom: calc(100% + 5px); transform: translateX(-50%); background: var(--ni-blue, var(--accent)); color: #fff; font-family: var(--mono); font-size: 12px; padding: 1px 7px; border-radius: 999px; white-space: nowrap; z-index: 1; }
 .bub::after { content: ''; position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); border: 4px solid transparent; border-top-color: var(--ni-blue, var(--accent)); border-bottom: 0; }
-.ghost { position: absolute; bottom: 100%; width: 2px; height: 10px; margin-left: -1px; background: var(--muted); opacity: .7; }
-.segs { display: flex; gap: 2px; margin-top: 30px; }
-.sw { position: relative; display: flex; min-width: 0; }
-.seg { flex: 1 1 auto; border: 0; min-width: 0; padding: 6px 2px; font: inherit; font-size: 11.5px; line-height: 1.2; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
-.sw:first-child .seg { border-radius: 6px 0 0 6px; } .sw:last-child .seg { border-radius: 0 6px 6px 0; }
-/* цвета зон — палитра шкал MITOLAB */
-.seg { --c: var(--border-2); background: color-mix(in srgb, var(--c) 18%, #fff); }
+.ghost { position: absolute; bottom: 100%; width: 2px; height: 9px; margin-left: -1px; background: var(--muted); opacity: .7; }
+/* шкала как в бланке MITOLAB: подписи над сплошной цветной полосой, зоны разделены пунктиром */
+.segs { display: flex; margin-top: 34px; }
+.sw { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.slab { font-size: 11.5px; line-height: 1.2; color: var(--text-2); text-align: center; padding: 0 2px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sw + .sw .slab { border-left: 1px dotted var(--border-2); }
+.sw.cur .slab { color: var(--text); font-weight: 600; }
+.seg { border: 0; height: 17px; padding: 0; cursor: pointer; background: var(--c); }
 .seg.g { --c: #64F41C; } .seg.a { --c: #FECB25; } .seg.o { --c: #FFAE00; } .seg.r { --c: #FD1717; } .seg.d { --c: #7A0000; }
-.seg.cur { background: var(--c); color: #16200f; font-weight: 600; }
-.seg.cur.r, .seg.cur.d { color: #fff; }
-.seg:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.sw:first-child .seg { border-radius: 999px 0 0 999px; } .sw:last-child .seg { border-radius: 0 999px 999px 0; }
+.sw.cur .seg { box-shadow: inset 0 0 0 2px var(--text); }
+.seg:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .res { font-size: 12.5px; color: var(--text-2); margin-top: 5px; line-height: 1.35; }
 .sub2 { font-size: 13px; font-weight: 600; margin: 14px 0 8px; }
-@media (max-width: 640px) { .inds { grid-template-columns: minmax(0, 1fr); } .seg { font-size: 10.5px; padding: 8px 1px; } .sw { flex-basis: 44px !important; } }
+@media (max-width: 640px) { .inds { grid-template-columns: minmax(0, 1fr); } .slab { font-size: 10.5px; padding: 0 1px 4px; } .sw { flex-basis: 46px !important; } }
 
 </style>
 <style>.home{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;border:1.5px solid var(--border-2);color:var(--ni-blue,var(--accent));text-decoration:none;font-size:16px;margin-right:4px;flex:none}.home:hover{border-color:var(--ni-blue,var(--accent))}.brand{align-items:center}</style></head>
@@ -11782,8 +11783,11 @@ function renderAnalysis() {
       const end = k + 1 < zones.length ? zones[k + 1].range[0] : hi, w = end - x.range[0];
       const at = v => v != null && v >= x.range[0] && (v < end || (k === zones.length - 1 && v <= hi)) ? Math.max(4, Math.min(96, (v - x.range[0]) / w * 100)) : null;
       const b = pct ? at(z.v) : null, g = at(pv);
-      return `<div class="sw" style="flex:${w} 1 46px">${g != null ? `<span class="ghost" style="left:${g}%" title="было ${fmt(pv, 1)} %"></span>` : ''}${b != null ? `<span class="bub" style="left:${b}%">${fmt(z.v, 1)} %</span>` : ''}
-        <button type="button" class="seg ${tone(x, k)}${x.k === z.zone ? ' cur' : ''}" data-seg="${z.id}" data-k="${x.k}" aria-pressed="${x.k === z.zone}" title="${mEsc(x.label)} %">${mEsc(x.label)} %</button></div>`;
+      // как на бланке: подпись диапазона над полосой, полоса закрашена целиком, значение — «пузырёк» над своей зоной
+      return `<div class="sw${x.k === z.zone ? ' cur' : ''}" style="flex:${w} 1 54px">
+        <span class="slab">${mEsc(x.label)} %</span>
+        ${g != null ? `<span class="ghost" style="left:${g}%" title="было ${fmt(pv, 1)} %"></span>` : ''}${b != null ? `<span class="bub" style="left:${b}%">${fmt(z.v, 1)} %</span>` : ''}
+        <button type="button" class="seg ${tone(x, k)}" data-seg="${z.id}" data-k="${x.k}" aria-pressed="${x.k === z.zone}" title="${mEsc(z.n)}: ${mEsc(x.label)} %" aria-label="${mEsc(z.n)}: ${mEsc(x.label)} %"></button></div>`;
     }).join('');
     const zz = z.zone && ind.zones.find(x => x.k === z.zone), res = zz ? (zz.interp.match(/^[^.]*\.?/) || [''])[0] : '';
     return `<div class="ind ${STATE_K[z.state]}"><div class="ih"><b>${i + 1}. ${mEsc(z.n)}</b>${!pct && z.v != null ? ` <span class="mono">${fmt(z.v, 1)} ${mEsc(z.unit || '')}</span>` : ''} ${trend(d)}</div>

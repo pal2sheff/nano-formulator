@@ -70,8 +70,11 @@ function renderAnalysis() {
       const end = k + 1 < zones.length ? zones[k + 1].range[0] : hi, w = end - x.range[0];
       const at = v => v != null && v >= x.range[0] && (v < end || (k === zones.length - 1 && v <= hi)) ? Math.max(4, Math.min(96, (v - x.range[0]) / w * 100)) : null;
       const b = pct ? at(z.v) : null, g = at(pv);
-      return `<div class="sw" style="flex:${w} 1 46px">${g != null ? `<span class="ghost" style="left:${g}%" title="было ${fmt(pv, 1)} %"></span>` : ''}${b != null ? `<span class="bub" style="left:${b}%">${fmt(z.v, 1)} %</span>` : ''}
-        <button type="button" class="seg ${tone(x, k)}${x.k === z.zone ? ' cur' : ''}" data-seg="${z.id}" data-k="${x.k}" aria-pressed="${x.k === z.zone}" title="${mEsc(x.label)} %">${mEsc(x.label)} %</button></div>`;
+      // как на бланке: подпись диапазона над полосой, полоса закрашена целиком, значение — «пузырёк» над своей зоной
+      return `<div class="sw${x.k === z.zone ? ' cur' : ''}" style="flex:${w} 1 54px">
+        <span class="slab">${mEsc(x.label)} %</span>
+        ${g != null ? `<span class="ghost" style="left:${g}%" title="было ${fmt(pv, 1)} %"></span>` : ''}${b != null ? `<span class="bub" style="left:${b}%">${fmt(z.v, 1)} %</span>` : ''}
+        <button type="button" class="seg ${tone(x, k)}" data-seg="${z.id}" data-k="${x.k}" aria-pressed="${x.k === z.zone}" title="${mEsc(z.n)}: ${mEsc(x.label)} %" aria-label="${mEsc(z.n)}: ${mEsc(x.label)} %"></button></div>`;
     }).join('');
     const zz = z.zone && ind.zones.find(x => x.k === z.zone), res = zz ? (zz.interp.match(/^[^.]*\.?/) || [''])[0] : '';
     return `<div class="ind ${STATE_K[z.state]}"><div class="ih"><b>${i + 1}. ${mEsc(z.n)}</b>${!pct && z.v != null ? ` <span class="mono">${fmt(z.v, 1)} ${mEsc(z.unit || '')}</span>` : ''} ${trend(d)}</div>

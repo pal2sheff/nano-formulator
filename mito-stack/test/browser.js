@@ -57,10 +57,20 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     await p.click('#copyBtn');
     // шкала как в бланке: выбор зоны кликом, повторный клик по зоне значения — сброс
     await p.click('#an [data-seg="os"][data-k="z1"]');
-    const osCur = await p.$eval('#an [data-seg="os"].cur', e => e.dataset.k);
+    const osCur = await p.$eval('#an .sw.cur [data-seg="os"]', e => e.dataset.k);
     await p.click('#an [data-seg="os"][data-k="z2"]');
-    const osBack = await p.$eval('#an [data-seg="os"].cur', e => e.dataset.k);
+    const osBack = await p.$eval('#an .sw.cur [data-seg="os"]', e => e.dataset.k);
     if (osCur !== 'z1' || osBack !== 'z2') errs.push(`[${tag}] выбор зоны на шкале: ${osCur} → ${osBack}`);
+    // шкалы как на бланке MITOLAB: все зоны закрашены цветами лаборатории, подписи над полосой
+    const sc = await p.evaluate(() => {
+      const pal = ['rgb(100, 244, 28)', 'rgb(254, 203, 37)', 'rgb(255, 174, 0)', 'rgb(253, 23, 23)', 'rgb(122, 0, 0)'];
+      const segs = [...document.querySelectorAll('#an .ind .seg')];
+      return { n: segs.length, bad: segs.filter(s => !pal.includes(getComputedStyle(s).backgroundColor)).length,
+        labels: document.querySelectorAll('#an .ind .slab').length,
+        above: [...document.querySelectorAll('#an .ind .sw')].every(w => w.querySelector('.slab').getBoundingClientRect().bottom <= w.querySelector('.seg').getBoundingClientRect().top + 1),
+        cut: [...document.querySelectorAll('#an .slab')].filter(e => e.scrollWidth > e.clientWidth + 1).length };
+    });
+    if (sc.bad || sc.n !== sc.labels || !sc.above || sc.cut) errs.push(`[${tag}] шкалы: ${JSON.stringify(sc)}`);
     // отправка в конструктор заказов: формат ni-order, событие и черновик
     await p.evaluate(() => { window.__got = null; document.addEventListener('ni-order', e => { window.__got = e.detail; }, { once: true }); });
     await p.click('#sendBtn');
