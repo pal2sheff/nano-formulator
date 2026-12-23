@@ -27,8 +27,8 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     const nInd = await p.$$eval('#an .ind, #an .zc', x => x.length);
     const date = await p.textContent('#anDate');
     const title = await p.textContent('#out .stage h2');
-    const mols = await p.$$eval('#out .r .rn', x => x.map(e => e.textContent.trim()));
-    const caps = await p.$$eval('#out .g .t', x => x.map(e => e.textContent).filter(t => /капс/.test(t)).map(t => +t.match(/(\d+) капс/)[1]));
+    const mols = await p.$$eval('#out .screen:nth-of-type(1) .r .rn', x => x.map(e => e.textContent.trim()));
+    const caps = await p.$$eval('#out .screen:nth-of-type(1) .g .t', x => x.map(e => e.textContent).filter(t => /капс/.test(t)).map(t => +t.match(/(\d+) капс/)[1]));
     if (variant !== 'max' || nInd !== 15 || vals.length !== 7) errs.push(`[${tag}] комплектация ${variant}, показателей ${nInd}, шкал ${vals.length}`);
     if (vals.join(' ') !== '23% 31% 50% 10% 42% 18% 47%') errs.push(`[${tag}] значения из PDF: ${vals.join(' ')}`);
     if (!/30\.01\.2026/.test(date)) errs.push(`[${tag}] дата: ${date}`);
@@ -42,7 +42,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     const tz = await p.evaluate(() => { const i = document.querySelector('#out [data-amt^="Таурин|"]'), z = i && i.closest('.r').querySelector('.z'); return z ? z.textContent : 'профилактическая'; });
     await p.click('#out [data-rm="Каталаза"]');
     await p.click('#out [data-add="Мелатонин"]');
-    const mols2 = await p.$$eval('#out .r .rn', x => x.map(e => e.textContent.trim()));
+    const mols2 = await p.$$eval('#out .screen:nth-of-type(1) .r .rn', x => x.map(e => e.textContent.trim()));
     if (mols2.includes('Каталаза') || !mols2.includes('Мелатонин')) errs.push(`[${tag}] убрать/добавить не сработало`);
     if (!(await p.$('#out [data-add="Каталаза"]'))) errs.push(`[${tag}] убранную молекулу нельзя вернуть`);
     await p.selectOption('#an [data-zone="c4"]', 'z1');
@@ -52,9 +52,20 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     if (/осторожно|запрет|Исключено|Не в норме|решение за врачом/i.test(txt) || await p.$('#out .fnd') || await p.$('.tabs'))
       errs.push(`[${tag}] на странице остались пометки: ${(txt.match(/.{0,30}(осторожно|запрет|Исключено|Не в норме|решение за врачом).{0,30}/i) || [''])[0]}`);
     if (!heads.includes('Удачные сочетания') || !heads.includes('Варианты дополнения')) errs.push(`[${tag}] блоки: ${heads.join(', ')}`);
+    // каждый этап — свой экран: состав, сочетания и варианты в одном поле зрения
+    const scr = await p.$$eval('#out .screen', ss => ss.map(s => ({
+      h: [...s.querySelectorAll('h2')].map(e => e.textContent.trim().replace(/ —.*/, '')),
+      one: new Set([...s.children].map(e => Math.round(e.getBoundingClientRect().top))).size === 1 })));
+    if (scr.length < 2 || scr.some(s => (tag === 'desktop' && !s.one) || s.h.length !== 3 || s.h[1] !== 'Удачные сочетания' || s.h[2] !== 'Варианты дополнения'))
+      errs.push(`[${tag}] экраны этапов: ${JSON.stringify(scr)}`);
+    // «+» во 2-м этапе добавляет молекулу во 2-й этап, а не в 1-й
+    const n2 = await p.$$eval('#out .screen:nth-of-type(2) .r', x => x.length), n1 = await p.$$eval('#out .screen:nth-of-type(1) .r', x => x.length);
+    await p.click('#out .screen:nth-of-type(2) .side [data-add2]'); await p.waitForTimeout(400);
+    const a2 = await p.evaluate(() => [document.querySelectorAll('#out .screen:nth-of-type(1) .r').length, document.querySelectorAll('#out .screen:nth-of-type(2) .r').length]);
+    if (a2[0] !== n1 || a2[1] !== n2 + 1) errs.push(`[${tag}] добавление во 2-й этап: ${n1}/${n2} → ${a2.join('/')}`);
     // единый блок: заказы с составом, в строке нет полей, форма и приём — по клику
     const st = await p.evaluate(() => ({
-      groups: document.querySelectorAll('#out .g').length, rows: document.querySelectorAll('#out .r').length,
+      groups: document.querySelectorAll('#out .screen:nth-of-type(1) .g').length, rows: document.querySelectorAll('#out .screen:nth-of-type(1) .r').length,
       fields: document.querySelectorAll('#out .r select').length,
       inputs: [...new Set([...document.querySelectorAll('#out .r .d input')].map(e => Math.round(e.getBoundingClientRect().width)))].length,
       headers: [...document.querySelectorAll('#out .g .gh')].every(h => h.querySelector('.no') && h.querySelector('.t')),
@@ -87,12 +98,12 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     // отправка в конструктор заказов: формат ni-order, событие и черновик
     await p.evaluate(() => { window.__got = null; document.addEventListener('ni-order', e => { window.__got = e.detail; }, { once: true }); });
     await p.click('#sendBtn');
-    const sent = await p.evaluate(() => ({ ev: window.__got && window.__got.orders.length, draft: JSON.parse(localStorage.getItem('ni_order_draft') || 'null'), prods: document.querySelectorAll('#out .g').length }));
+    const sent = await p.evaluate(() => ({ ev: window.__got && window.__got.orders.length, draft: JSON.parse(localStorage.getItem('ni_order_draft') || 'null'), prods: document.querySelectorAll('#out .screen:nth-of-type(1) .g').length }));
     if (!sent.ev || !sent.draft || sent.draft.type !== 'ni-order' || sent.draft.orders.length !== sent.prods) errs.push(`[${tag}] отправка в конструктор: ${JSON.stringify({ ev: sent.ev, prods: sent.prods })}`);
     if (tag === 'desktop') {
       console.log('дата:', date.trim(), '| значения:', vals.join(' '), '| итог:', title);
       console.log('блоки:', heads.join(', '));
-      console.log('1-й этап:', mols.length, 'молекул, заказов', await p.$$eval('#out .g', x => x.length), '| капсул за приём:', caps.join(', '), '| таурин 300 мг →', tz);
+      console.log('1-й этап:', mols.length, 'молекул, заказов', await p.$$eval('#out .screen:nth-of-type(1) .g', x => x.length), '| капсул за приём:', caps.join(', '), '| таурин 300 мг →', tz);
       console.log('в конструктор:', sent.draft.orders.map(o => `${o.form} ${o.slot} ×${o.items.length}`).join('; '));
     }
     if (out) await p.screenshot({ path: `${out}/mito-${tag}.png`, fullPage: true });
@@ -109,7 +120,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     for (const [v, n] of [['light', 5], ['pro', 12]]) {
       await p.setInputFiles('#pdf1', vpdf[v]);
       await p.waitForFunction(x => document.querySelector('#variant').value === x, v, { timeout: 30000 });
-      const k = await p.$$eval('#an .ind, #an .zc', x => x.length), m = await p.$$eval('#out .r', x => x.length);
+      const k = await p.$$eval('#an .ind, #an .zc', x => x.length), m = await p.$$eval('#out .screen:nth-of-type(1) .r', x => x.length);
       if (k !== n || !m) errs.push(`[${tag}] ${v}: показателей ${k}, молекул ${m}`);
       if (tag === 'desktop') console.log(`${v}: показателей ${k}, молекул в 1-м этапе ${m}`);
     }
