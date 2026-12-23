@@ -16,7 +16,7 @@ const keys = rows => rows.map(r => r.key);
 function summary(s) {
   const r = x => ({ key: x.key, n: x.n, score: x.score, dose: x.dose, cap: x.cap || null });
   return { stabilization: s.stabilization, stage1: s.stage1.map(r), stage2: s.stage2.map(r), extra: s.extra.map(r), cautionOnly: s.cautionOnly.map(r),
-    excluded: s.excluded.map(e => e.key).sort(), combos: s.combos.map(c => c.key), warnings: s.warnings.length, skipped: s.skipped };
+    rest: s.rest.map(x => x.n), excluded: s.excluded.map(e => e.key).sort(), combos: s.combos.map(c => c.key), warnings: s.warnings.length, skipped: s.skipped };
 }
 
 test('разбор образца 30.01.2026: 7 значений и 8 зон комплексов', () => {
@@ -37,9 +37,12 @@ test('нераспознанный показатель — предупрежд
   assert.equal(z.zone, 'z4'); assert.equal(z.manual, true);
 });
 
-test('сведение: исключения, группы, этапы (ТЗ п. 12)', () => {
-  const ex = new Set(ST.excluded.map(e => e.key));
-  ['NADH', 'L-ДОФА (экстракт мукуна жгучая)', 'Мукуна жгучая', 'Янтарная кислота'].forEach(k => assert.ok(ex.has(k), k));
+test('сведение: запреты зон уходят во 2-й этап, группы, этапы (ТЗ п. 12)', () => {
+  // запрет зоны снимается после стабилизации: молекула не исключается, а ждёт 2-го этапа
+  const later = new Set(ST.stage2.filter(r => r.afterStab).map(r => r.n).concat(ST.extra.filter(r => r.afterStab).map(r => r.n)));
+  ['Янтарная кислота', 'Мукуна жгучая', 'Родиола розовая'].forEach(k => assert.ok(later.has(k), k));
+  assert.ok(!ST.stage1.some(r => r.afterStab), 'в 1-м этапе запрещённых нет');
+  assert.ok(ST.excluded.every(e => e.outside || e.patient), 'исключены только вне каталога и по пациенту');
   const all = ST.stage1.concat(ST.stage2);
   assert.equal(all.filter(r => ['Фосфатидилхолин (ПХ)', 'Эссенциальные фосфолипиды'].includes(r.n)).length, 1, 'одна позиция фосфолипидов');
   assert.ok(keys(ST.stage2).includes('group:nadprec'), 'предшественник NAD⁺ во 2-м этапе');
@@ -59,7 +62,7 @@ test('решения врача: адаптогены — все 9 позици�
   assert.equal(A.mitoGroupMembers('adapt').length, 9);
   assert.equal(A.MITO_RULES.groups.adapt.pick, 'all');
   assert.equal(A.MITO_RULES.groups.choline.pick, 'one');
-  assert.equal(ST.excluded.filter(e => A.mitoGroupMembers('adapt').includes(e.key)).length, 9);
+  assert.equal(ST.stage2.concat(ST.extra).filter(r => A.mitoGroupMembers('adapt').includes(r.n)).length, 9, 'все адаптогены — во 2-м этапе');
   const all = ST.stage1.concat(ST.stage2, ST.extra);
   assert.equal(all.filter(r => ['Цитиколин', 'Альфа-GPC (альфа-глицерофосфохолин)'].includes(r.n)).length, 1);
   const s = A.mitoStack(P, { choice: { choline: 'Альфа-GPC (альфа-глицерофосфохолин)' } });
@@ -279,5 +282,34 @@ test('устойчивость разбора: особенности текст
     assert.equal(zones(p), ref, name);
     // отклонения проб выводятся справочно: формат числа берётся из бланка, но значение должно быть найдено
     for (const id of Object.keys(P.complexes)) assert.ok(p.complexes[id].shift, `${name}: нет отклонения ${id}`);
+  }
+});
+
+
+test('полный набор бустеров доступен при любой комплектации', () => {
+  const all = new Set();
+  A.MITO_RULES.indicators.forEach(i => i.zones.forEach(z => ['rec', 'caution', 'forbid'].forEach(L => z[L].forEach(it => (it.cat || []).forEach(n => { if (A.SITE.mols[n]) all.add(n); })))));
+  for (const v of ['light', 'standart', 'pro', null]) {
+    const p = A.parseReport(v ? variantLines(LINES, v) : LINES, A.MITO_RULES);
+    const s = A.mitoStack(p, {});
+    const seen = new Set();
+    s.stage1.concat(s.stage2, s.extra, s.cautionOnly, s.rest).forEach(r => { seen.add(r.n); if (r.group) A.mitoGroupMembers(r.group).forEach(x => seen.add(x)); });
+    const lost = [...all].filter(n => !seen.has(n));
+    assert.deepEqual(lost, [], `${v || 'max'}: потеряны молекулы`);
+    // в «Вариантах дополнения» — только совместимое со стеком, зато из полного набора
+    const c = A.mitoCombos(s, []);
+    assert.ok(c.options.length >= 10, `${v || 'max'}: вариантов ${c.options.length}`);
+    const ids = s.stage1.map(r => A.sid(r.n));
+    c.options.forEach(o => assert.ok(!A.analyzeDoc(ids.concat(A.sid(o.row.n)), []).inter.some(f => f.sev >= 2 && f.ids.includes(A.sid(o.row.n))), o.row.n));
+  }
+});
+
+test('противопоказания пациента остаются исключением и во 2-м этапе', () => {
+  for (const c of A.CONDITIONS) {
+    const s = A.mitoStack(P, { cond: [c.k] });
+    s.stage1.concat(s.stage2, s.extra, s.rest).forEach(r => {
+      const hard = A.contraFor(A.BY[A.sid(r.n)]).filter(x => x.c === c.k && x.sev >= 3 && !(x.c === 'preg' && /недостаточно/.test(x.t)));
+      assert.equal(hard.length, 0, `${r.n} / ${c.k}`);
+    });
   }
 });

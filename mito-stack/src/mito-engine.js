@@ -11,6 +11,19 @@ MITO_RULES.indicators.forEach(i => i.zones.forEach(z => ['rec', 'caution', 'forb
   if (it.group && it.cat) { const s = MITO_MEMBERS[it.group] = MITO_MEMBERS[it.group] || new Set(); it.cat.forEach(n => s.add(n)); }
 }))));
 const mitoGroupMembers = g => [...(MITO_MEMBERS[g] || [])].filter(n => SITE.mols[n]).sort((a, b) => a.localeCompare(b, 'ru'));
+// все митохондриальные бустеры правил врача: набор один для любой комплектации анализа,
+// комплектация решает только, какие зоны дают баллы
+const MITO_ALL = (() => {
+  const s = new Set();
+  MITO_RULES.indicators.forEach(i => i.zones.forEach(z => ['rec', 'caution', 'forbid'].forEach(L => z[L].forEach(it => (it.cat || []).forEach(n => { if (SITE.mols[n]) s.add(n); })))));
+  return [...s].sort((a, b) => a.localeCompare(b, 'ru'));
+})();
+// группа, в которую входит позиция каталога (чтобы не предлагать вторую позицию той же мишени)
+const MITO_GROUP_OF = (() => {
+  const g = {};
+  Object.keys(MITO_RULES.groups).forEach(k => mitoGroupMembers(k).forEach(n => { g[n] = k; }));
+  return g;
+})();
 
 // элемент правила → единицы подбора: группа «одна мишень» — одна единица, иначе — каждая позиция каталога
 function mitoUnits(it) {
@@ -80,8 +93,7 @@ function mitoStack(parsed, opts = {}) {
   for (const e of M.values()) {
     if (e.kind === 'combo') { if (e.forbid.length) out.combos.push({ key: e.key, combo: e.combo, n: comboName(e.combo), src: e.forbid.map(f => f.src) }); continue; }
     const hard = e.forbid.filter(f => !f.high && !f.cond);
-    if (hard.length) { if (e.rec.length || e.caution.length) out.excluded.push({ key: e.key, label: e.label, why: hard.map(f => 'запрет: ' + f.src) }); continue; }
-    if (e.kind === 'outside') continue;
+    if (e.kind === 'outside') { if (hard.length) out.excluded.push({ key: e.key, label: e.label, why: hard.map(f => 'запрет: ' + f.src), outside: true }); continue; }
     const n = pos(e); if (!SITE.mols[n]) continue;
     const caps = e.forbid.filter(f => f.cap).map(f => f.cap);
     // пометки Excel: латинские варианты формы («S-Acetyl / Nano-») дублируют выбор позиции, «ночью» — время приёма
@@ -91,8 +103,27 @@ function mitoStack(parsed, opts = {}) {
     const row = { key: e.key, kind: e.kind, group: e.group || null, label: e.label, n, score: +score.toFixed(2), stage: e.stage, dose: e.dose || 'prof',
       cap: caps.includes('sub') ? 'sub' : caps.length ? 'prof' : null, time: e.time, from: e.rec, caution: e.caution, notes, flags: [],
       sec: !e.rec.length ? 'caution' : score >= cfg.coreMin ? 'core' : 'extra' };
+    // запрет активной зоны снимается после стабилизации: молекула не исключается, а ждёт 2-го этапа
+    if (hard.length) { row.stage = 2; row.sec = 'core'; row.afterStab = hard.map(f => f.src); row.dose = e.dose || 'prof'; }
     if (row.stage === 2) row.flags.push('только после стабилизации (правило Excel)');
     out.rows.push(row);
+  }
+  // полный набор бустеров: молекулы, которых не коснулись измеренные зоны, остаются доступны врачу
+  {
+    const taken = new Set();
+    out.rows.forEach(r => { taken.add(r.n); if (r.group) mitoGroupMembers(r.group).forEach(x => taken.add(x)); });
+    out.excluded.forEach(x => taken.add(x.key));
+    for (const n of MITO_ALL) {
+      if (taken.has(n)) continue;
+      const g = MITO_GROUP_OF[n];
+      if (g && MITO_RULES.groups[g].pick === 'one') { // одна мишень — одна позиция
+        if (out.rows.some(r => r.group === g)) continue;
+        mitoGroupMembers(g).forEach(x => taken.add(x));
+      }
+      taken.add(n);
+      out.rows.push({ key: n, kind: 'mol', group: g || null, label: n, n, score: 0, stage: 1, dose: 'prof', cap: null, time: null,
+        from: [], caution: [], notes: [], flags: [], sec: 'rest' });
+    }
   }
   // пациент: противопоказание sev 3 — исключить, sev 2 — пометка
   if (cond.length) out.rows = out.rows.filter(r => {
@@ -130,7 +161,7 @@ function mitoStack(parsed, opts = {}) {
     }
   }
   const pick = (sec, st) => out.rows.filter(r => r.sec === sec && (st == null || r.stage === st));
-  out.stage1 = pick('core', 1); out.stage2 = pick('core', 2); out.extra = pick('extra'); out.cautionOnly = pick('caution');
+  out.stage1 = pick('core', 1); out.stage2 = pick('core', 2); out.extra = pick('extra'); out.cautionOnly = pick('caution'); out.rest = pick('rest');
   // проверка врачебным движком: взаимодействия, синергии, групповые суммирования
   out.doc1 = analyzeDoc(out.stage1.map(r => sid(r.n)), cond);
   out.doc2 = out.stage2.length ? analyzeDoc(out.stage1.concat(out.stage2).map(r => sid(r.n)), cond) : null;
@@ -173,7 +204,7 @@ function mitoCombos(st, cond = [], rows = st.stage1) {
   pairs.forEach(p => { (byType[p.type] = byType[p.type] || []).push(p); });
   const inStack = Object.entries(byType).map(([type, ps]) => ({ type, pairs: ps })).sort((a, b) => b.pairs.length - a.pairs.length);
   const keys = new Set(ms.map(dupKey).filter(Boolean)), seen = new Set(ids), options = [];
-  for (const r of st.extra.concat(st.cautionOnly)) {
+  for (const r of st.extra.concat(st.cautionOnly, st.rest || [])) {
     const m = BY[sid(r.n)];
     if (!m || seen.has(m.id) || r.stage === 2 || (st.stabilization && MITO_CFG.activators.includes(r.key))) continue; // активаторы — не в 1-й этап
     const k = dupKey(m); if (k && keys.has(k)) continue;
@@ -183,6 +214,6 @@ function mitoCombos(st, cond = [], rows = st.stage1) {
     const syn = ms.map(o => ({ with: nm(o.id), types: synBetween(m, o).map(f => f.type) })).filter(x => x.types.length);
     seen.add(m.id); options.push({ row: r, syn });
   }
-  options.sort((a, b) => b.syn.length - a.syn.length || b.row.score - a.row.score);
+  options.sort((a, b) => b.syn.length - a.syn.length || b.row.score - a.row.score || a.row.label.localeCompare(b.row.label, 'ru'));
   return { inStack, options };
 }
