@@ -10,7 +10,7 @@
 - `mito-pack.js` — дозы (не выше UL), формы, капсулы (≤ 700 мг, ≤ 2 за приём), приёмы, текст заказа и его формат для конструктора;
 - `mito-ui.js`, `mito.css`, `template.html` — интерфейс в стиле сайта.
 
-Данные: `data/rules_source.xlsx` (правила врача) → `data/mito_rules.json` (генерируется), `data/name_map.json` (названия Excel → каталог, группы), `data/mito_config.json` (параметры сведения, раскладки и комплектации), `data/known_headings.txt`.
+Данные: `data/rules_source.xlsx` (правила врача) → `data/mito_rules.json` (генерируется), `data/name_map.json` (названия Excel → каталог, группы), `data/mito_config.json` (параметры сведения, раскладки, комплектации и цвета шкал как на mitolab.kz), `data/known_headings.txt`.
 
     npm install                   # один раз: pdf.js (pdfjs-dist 3.11.174) для встраивания
     node build.js                 # собрать index.html

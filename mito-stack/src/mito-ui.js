@@ -61,8 +61,9 @@ function renderAnalysis() {
   // показатели 1–7 — как в бланке: шкала с референсными диапазонами и значение на ней
   const scales = num.map((z, i) => {
     const ind = MITO_IND[z.id], zones = ind.zones.filter(x => x.range), lo = zones[0].range[0], hi = zones[zones.length - 1].range[1], d = dyn && dyn[z.id];
-    const healthy = MITO_CFG.healthyZones[z.id], severe = MITO_CFG.severeZones[z.id] || [];
-    const tone = x => x.k === healthy ? 'ok' : severe.includes(x.k) ? 'bad' : 'mid';
+    // цвет зоны — как на шкале бланка MITOLAB; если для показателя цветов нет, по смыслу зоны
+    const healthy = MITO_CFG.healthyZones[z.id], severe = MITO_CFG.severeZones[z.id] || [], pal = MITO_CFG.scaleZones[z.id] || '';
+    const tone = (x, k) => pal[k] || (x.k === healthy ? 'g' : severe.includes(x.k) ? 'r' : 'a');
     const pct = z.unit !== 'Ед' && z.v != null, pv = pct && d && d.v0 != null && d.u0 !== 'Ед' && d.v0 !== z.v ? d.v0 : null;
     // значение ставится внутри своего диапазона: сегменты не уже подписи, метка остаётся точной
     const segs = zones.map((x, k) => {
@@ -70,7 +71,7 @@ function renderAnalysis() {
       const at = v => v != null && v >= x.range[0] && (v < end || (k === zones.length - 1 && v <= hi)) ? Math.max(4, Math.min(96, (v - x.range[0]) / w * 100)) : null;
       const b = pct ? at(z.v) : null, g = at(pv);
       return `<div class="sw" style="flex:${w} 1 46px">${g != null ? `<span class="ghost" style="left:${g}%" title="было ${fmt(pv, 1)} %"></span>` : ''}${b != null ? `<span class="bub" style="left:${b}%">${fmt(z.v, 1)} %</span>` : ''}
-        <button type="button" class="seg ${tone(x)}${x.k === z.zone ? ' cur' : ''}" data-seg="${z.id}" data-k="${x.k}" aria-pressed="${x.k === z.zone}" title="${mEsc(x.label)} %">${mEsc(x.label)} %</button></div>`;
+        <button type="button" class="seg ${tone(x, k)}${x.k === z.zone ? ' cur' : ''}" data-seg="${z.id}" data-k="${x.k}" aria-pressed="${x.k === z.zone}" title="${mEsc(x.label)} %">${mEsc(x.label)} %</button></div>`;
     }).join('');
     const zz = z.zone && ind.zones.find(x => x.k === z.zone), res = zz ? (zz.interp.match(/^[^.]*\.?/) || [''])[0] : '';
     return `<div class="ind ${STATE_K[z.state]}"><div class="ih"><b>${i + 1}. ${mEsc(z.n)}</b>${!pct && z.v != null ? ` <span class="mono">${fmt(z.v, 1)} ${mEsc(z.unit || '')}</span>` : ''} ${trend(d)}</div>
