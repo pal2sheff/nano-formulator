@@ -13,7 +13,8 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 'Cer
 main { max-width: 1120px; margin: 0 auto; padding: 56px 20px 40px; }
 h1, h2 { font-family: 'Unbounded', 'IBM Plex Sans', sans-serif; font-weight: 500; color: var(--ni-blue); letter-spacing: -0.02em; margin: 0; }
 h1 { font-size: clamp(30px, 5.5vw, 56px); line-height: 1.05; margin-bottom: 40px; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card { background: var(--surface); border-radius: 24px; padding: 30px; box-shadow: 0 8px 24px rgba(15, 31, 58, .06); display: flex; flex-direction: column; gap: 14px; text-decoration: none; color: inherit; transition: transform .15s, box-shadow .15s; }
 .card:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(15, 31, 58, .1); }
 .card h2 { font-size: 24px; }
@@ -54,6 +55,17 @@ h1 { font-size: clamp(30px, 5.5vw, 56px); line-height: 1.05; margin-bottom: 40px
         <li>Матрица совместимости и разделение на группы</li>
       </ul>
       <span class="btn outline">Открыть</span>
+    </a>
+    <a class="card" href="mito/">
+      <span class="tag">Для врача · по МИТОпаспорту</span>
+      <h2>Митобустеры</h2>
+      <ul>
+        <li>Разбор PDF-отчёта MITOLAB прямо в браузере</li>
+        <li>Подбор молекул по правилам врача</li>
+        <li>Этапы: стабилизация и энергетическая активация</li>
+        <li>Дозы, формы, капсулы и схема приёма</li>
+      </ul>
+      <span class="btn primary">Открыть</span>
     </a>
   </div>
   <p class="foot">Справочная оценка по моделям и литературе. Решение о назначении принимает врач, о приготовлении — провизор.</p>

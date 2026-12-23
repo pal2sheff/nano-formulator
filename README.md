@@ -6,6 +6,7 @@
 |---|---|---|
 | Для врача — синергия, направленность, противопоказания, формы доставки, метаболическая нагрузка | `doctor/` | `/vrach/` |
 | Для технолога — pH, растворимость, химическая и физическая совместимость в лекарственной форме | `compat-calc/` | `/tehnolog/` |
+| Митобустеры — разбор отчёта MITOLAB, подбор по правилам врача, этапы, дозы, формы и схема приёма | `mito-stack/` | `/mito/` |
 
 Каждая версия — один HTML-файл (база, код и шрифты встроены), работает без интернета.
 
@@ -13,6 +14,7 @@
     node build-site.js          # обе версии + главная → docs/ (GitHub Pages)
     cd compat-calc && npm test  # тесты движка технолога
     cd doctor && node --test test/doc.test.js
+    cd mito-stack && npm install && npm test   # Митобустеры (pdf.js ставится через npm)
 
 GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `docs`.
 
