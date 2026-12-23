@@ -4,6 +4,7 @@
 'use strict';
 const MITO_ORAL = ['СЛ', 'КП', 'ТР', 'ГМ'];
 const MITO_FORM_SHORT = { СЛ: 'в каплях', КП: 'в капсулах', ТР: 'в троше', ГМ: 'в гамми' };
+const MITO_RATING_ORD = ['best', 'ok', 'limit', 'no', 'na']; // порядок пригодности формы
 const MITO_SLOT_N = { morning: 'Утро', day: 'День', evening: 'Вечер' };
 const MITO_SLOTS = ['morning', 'day', 'evening'];
 const MITO_FOOD_N = { empty: 'натощак', food: 'во время еды', any: 'независимо от еды' };
@@ -154,7 +155,9 @@ function mitoPack(rows, opts = {}) {
   const list = items.map(it => {
     const D = B.ds.get(it);
     return { r: it.r, n: it.n, form: it.form, formN: SFORM[it.form].n, d: D.d, amt: D.amt, unit: D.unit, zone: D.zone, zoneN: D.zoneN, slots: slotsOf(it), times: it.times, food: it.food,
-      pinned: it.pinned, forms: MITO_ORAL.filter(c => siteDose(it.n, c)).map(c => ({ code: c, n: SFORM[c].n, rating: it.ratings[c] ? it.ratings[c].rating : 'na' })),
+      // формы по пригодности: предпочтительная первой
+      pinned: it.pinned, forms: MITO_ORAL.filter(c => siteDose(it.n, c)).map(c => ({ code: c, n: SFORM[c].n, rating: it.ratings[c] ? it.ratings[c].rating : 'na' }))
+        .sort((a, b) => MITO_RATING_ORD.indexOf(a.rating) - MITO_RATING_ORD.indexOf(b.rating) || MITO_ORAL.indexOf(a.code) - MITO_ORAL.indexOf(b.code)),
       notes: it.notes.concat(D.notes), prod: products.filter(p => p.items.some(x => x.it === it)).map(p => p.no) };
   });
   products.forEach(p => p.warn.forEach(w => warnings.push(`Заказ ${p.no}: ${w}`)));
