@@ -156,5 +156,22 @@
       ]
     }
   ],
-  "_variants": "Комплектации бланка MITOLAB (mitolab.kz: MITO Light, Standart, Pro; бланки Max). Определяются по найденным показателям; врач может выбрать вручную."
+  "_variants": "Комплектации бланка MITOLAB (mitolab.kz: MITO Light, Standart, Pro; бланки Max). Определяются по найденным показателям; врач может выбрать вручную.",
+  "_scales": "Цвета шкал показателей 1–7 — как на бланке и сайте MITOLAB (mitolab.kz, images/scales/*.png): g зелёный, a жёлтый, o оранжевый, r красный, d тёмно-красный. Буква на зону, слева направо.",
+  "scalePalette": {
+    "g": "#64F41C",
+    "a": "#FECB25",
+    "o": "#FFAE00",
+    "r": "#FD1717",
+    "d": "#7A0000"
+  },
+  "scaleZones": {
+    "phag": "ragad",
+    "nst": "ragad",
+    "os": "gar",
+    "ca": "gad",
+    "prot": "raga",
+    "mito": "raga",
+    "nadh": "ragad"
+  }
 }

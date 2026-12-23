@@ -725,8 +725,11 @@ details.zl > div { margin-top: 3px; font-size: 12.5px; }
 .sw { position: relative; display: flex; min-width: 0; }
 .seg { flex: 1 1 auto; border: 0; min-width: 0; padding: 6px 2px; font: inherit; font-size: 11.5px; line-height: 1.2; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
 .sw:first-child .seg { border-radius: 6px 0 0 6px; } .sw:last-child .seg { border-radius: 0 6px 6px 0; }
-.seg.ok { background: var(--ok-bg); } .seg.mid { background: var(--mod-bg); } .seg.bad { background: var(--crit-bg); }
-.seg.cur { color: #fff; font-weight: 600; } .seg.cur.ok { background: var(--ok); } .seg.cur.mid { background: var(--mod); } .seg.cur.bad { background: var(--crit); }
+/* цвета зон — палитра шкал MITOLAB */
+.seg { --c: var(--border-2); background: color-mix(in srgb, var(--c) 18%, #fff); }
+.seg.g { --c: #64F41C; } .seg.a { --c: #FECB25; } .seg.o { --c: #FFAE00; } .seg.r { --c: #FD1717; } .seg.d { --c: #7A0000; }
+.seg.cur { background: var(--c); color: #16200f; font-weight: 600; }
+.seg.cur.r, .seg.cur.d { color: #fff; }
 .seg:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .res { font-size: 12.5px; color: var(--text-2); margin-top: 5px; line-height: 1.35; }
 .sub2 { font-size: 13px; font-weight: 600; margin: 14px 0 8px; }
@@ -11298,7 +11301,24 @@ const MITO_CFG = {
       ]
     }
   ],
-  "_variants": "Комплектации бланка MITOLAB (mitolab.kz: MITO Light, Standart, Pro; бланки Max). Определяются по найденным показателям; врач может выбрать вручную."
+  "_variants": "Комплектации бланка MITOLAB (mitolab.kz: MITO Light, Standart, Pro; бланки Max). Определяются по найденным показателям; врач может выбрать вручную.",
+  "_scales": "Цвета шкал показателей 1–7 — как на бланке и сайте MITOLAB (mitolab.kz, images/scales/*.png): g зелёный, a жёлтый, o оранжевый, r красный, d тёмно-красный. Буква на зону, слева направо.",
+  "scalePalette": {
+    "g": "#64F41C",
+    "a": "#FECB25",
+    "o": "#FFAE00",
+    "r": "#FD1717",
+    "d": "#7A0000"
+  },
+  "scaleZones": {
+    "phag": "ragad",
+    "nst": "ragad",
+    "os": "gar",
+    "ca": "gad",
+    "prot": "raga",
+    "mito": "raga",
+    "nadh": "ragad"
+  }
 };
 
 const MITO_IND = Object.fromEntries(MITO_RULES.indicators.map(i => [i.id, i]));
@@ -11753,8 +11773,9 @@ function renderAnalysis() {
   // показатели 1–7 — как в бланке: шкала с референсными диапазонами и значение на ней
   const scales = num.map((z, i) => {
     const ind = MITO_IND[z.id], zones = ind.zones.filter(x => x.range), lo = zones[0].range[0], hi = zones[zones.length - 1].range[1], d = dyn && dyn[z.id];
-    const healthy = MITO_CFG.healthyZones[z.id], severe = MITO_CFG.severeZones[z.id] || [];
-    const tone = x => x.k === healthy ? 'ok' : severe.includes(x.k) ? 'bad' : 'mid';
+    // цвет зоны — как на шкале бланка MITOLAB; если для показателя цветов нет, по смыслу зоны
+    const healthy = MITO_CFG.healthyZones[z.id], severe = MITO_CFG.severeZones[z.id] || [], pal = MITO_CFG.scaleZones[z.id] || '';
+    const tone = (x, k) => pal[k] || (x.k === healthy ? 'g' : severe.includes(x.k) ? 'r' : 'a');
     const pct = z.unit !== 'Ед' && z.v != null, pv = pct && d && d.v0 != null && d.u0 !== 'Ед' && d.v0 !== z.v ? d.v0 : null;
     // значение ставится внутри своего диапазона: сегменты не уже подписи, метка остаётся точной
     const segs = zones.map((x, k) => {
@@ -11762,7 +11783,7 @@ function renderAnalysis() {
       const at = v => v != null && v >= x.range[0] && (v < end || (k === zones.length - 1 && v <= hi)) ? Math.max(4, Math.min(96, (v - x.range[0]) / w * 100)) : null;
       const b = pct ? at(z.v) : null, g = at(pv);
       return `<div class="sw" style="flex:${w} 1 46px">${g != null ? `<span class="ghost" style="left:${g}%" title="было ${fmt(pv, 1)} %"></span>` : ''}${b != null ? `<span class="bub" style="left:${b}%">${fmt(z.v, 1)} %</span>` : ''}
-        <button type="button" class="seg ${tone(x)}${x.k === z.zone ? ' cur' : ''}" data-seg="${z.id}" data-k="${x.k}" aria-pressed="${x.k === z.zone}" title="${mEsc(x.label)} %">${mEsc(x.label)} %</button></div>`;
+        <button type="button" class="seg ${tone(x, k)}${x.k === z.zone ? ' cur' : ''}" data-seg="${z.id}" data-k="${x.k}" aria-pressed="${x.k === z.zone}" title="${mEsc(x.label)} %">${mEsc(x.label)} %</button></div>`;
     }).join('');
     const zz = z.zone && ind.zones.find(x => x.k === z.zone), res = zz ? (zz.interp.match(/^[^.]*\.?/) || [''])[0] : '';
     return `<div class="ind ${STATE_K[z.state]}"><div class="ih"><b>${i + 1}. ${mEsc(z.n)}</b>${!pct && z.v != null ? ` <span class="mono">${fmt(z.v, 1)} ${mEsc(z.unit || '')}</span>` : ''} ${trend(d)}</div>
