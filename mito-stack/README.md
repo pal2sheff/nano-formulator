@@ -43,5 +43,3 @@
 ```
 
 `form` — код формы каталога (`SITE.forms`), `n` — ключ `SITE.mols`, `amt` — суточная доза в единицах каталога `unit`, `slot` — `morning` / `day` / `evening`, `food` — `empty` / `food` / `any`.
-
-Справочная оценка; решение принимает врач.

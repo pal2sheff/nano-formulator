@@ -182,7 +182,6 @@ function mitoOrderText(st, pk1, opts = {}) {
   pk1.products.forEach(p => L.push(mitoProductText(p)));
   if (opts.unlim) L.push('Ограничение на максимальную дозу снято — требуется консультация фармацевта.');
   if (st.stage2.length) L.push('', 'Этап 2 (после контрольного анализа): ' + st.stage2.map(r => r.n).join(', '));
-  L.push('', 'Справочная оценка; решение принимает врач.');
   return L.join('\n');
 }
 

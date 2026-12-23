@@ -173,7 +173,6 @@ test('текст заказа: дата анализа, без персонал�
   const t = A.mitoOrderText(ST, A.mitoPack(ST.stage1, {}), { weeks: 10, control: '08.04.2026', variant: 'MITO Max' });
   assert.match(t, /Анализ от 30\.01\.2026/);
   assert.match(t, /ЗАКАЗ 1:/);
-  assert.match(t, /решение принимает врач/);
   assert.doesNotMatch(t, /ФИО|Пациент:|телефон|Дата рождения/i);
 });
 
