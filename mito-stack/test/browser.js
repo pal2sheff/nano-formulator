@@ -21,14 +21,14 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     await p.goto(URL);
     // 1. загрузка PDF-отчёта (pdf.js встроен)
     await p.setInputFiles('#pdf1', pdf);
-    await p.waitForSelector('#out .st', { timeout: 30000 });
+    await p.waitForSelector('#out .gs', { timeout: 30000 });
     const vals = await p.$$eval('#an .bub', x => x.map(e => e.textContent.replace(/\s/g, '')));
     const variant = await p.$eval('#variant', e => e.value);
     const nInd = await p.$$eval('#an .ind, #an .zc', x => x.length);
     const date = await p.textContent('#anDate');
     const title = await p.textContent('#out .stage h2');
-    const mols = await p.$$eval('#out .st tbody tr .mn', x => x.map(e => e.textContent));
-    const caps = await p.$$eval('#out .prod .ph .muted', x => x.map(e => e.textContent).filter(t => /капс/.test(t)).map(t => +t.match(/(\d+) капс/)[1]));
+    const mols = await p.$$eval('#out .r .rn', x => x.map(e => e.textContent.trim()));
+    const caps = await p.$$eval('#out .g .t', x => x.map(e => e.textContent).filter(t => /капс/.test(t)).map(t => +t.match(/(\d+) капс/)[1]));
     if (variant !== 'max' || nInd !== 15 || vals.length !== 7) errs.push(`[${tag}] комплектация ${variant}, показателей ${nInd}, шкал ${vals.length}`);
     if (vals.join(' ') !== '23% 31% 50% 10% 42% 18% 47%') errs.push(`[${tag}] значения из PDF: ${vals.join(' ')}`);
     if (!/30\.01\.2026/.test(date)) errs.push(`[${tag}] дата: ${date}`);
@@ -39,10 +39,10 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     const taurine = '#out [data-amt^="Таурин|"]';
     await p.fill(taurine, '300'); await p.press(taurine, 'Enter');
     await p.waitForTimeout(300);
-    const tz = await p.$eval(taurine, e => e.closest('td').querySelector('.sev').textContent);
+    const tz = await p.evaluate(() => { const i = document.querySelector('#out [data-amt^="Таурин|"]'), z = i && i.closest('.r').querySelector('.z'); return z ? z.textContent : 'профилактическая'; });
     await p.click('#out [data-rm="Каталаза"]');
     await p.click('#out [data-add="Мелатонин"]');
-    const mols2 = await p.$$eval('#out .st tbody tr .mn', x => x.map(e => e.textContent));
+    const mols2 = await p.$$eval('#out .r .rn', x => x.map(e => e.textContent.trim()));
     if (mols2.includes('Каталаза') || !mols2.includes('Мелатонин')) errs.push(`[${tag}] убрать/добавить не сработало`);
     if (!(await p.$('#out [data-add="Каталаза"]'))) errs.push(`[${tag}] убранную молекулу нельзя вернуть`);
     await p.selectOption('#an [data-zone="c4"]', 'z1');
@@ -51,20 +51,20 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     const heads = await p.$$eval('#out h2', x => x.map(e => e.textContent));
     if (/осторожно|запрет|Исключено|Не в норме|решение за врачом/i.test(txt) || await p.$('#out .fnd') || await p.$('.tabs'))
       errs.push(`[${tag}] на странице остались пометки: ${(txt.match(/.{0,30}(осторожно|запрет|Исключено|Не в норме|решение за врачом).{0,30}/i) || [''])[0]}`);
-    if (!heads.includes('Удачные сочетания') || !heads.includes('Варианты дополнения') || !heads.includes('Схема приёма (варианты)')) errs.push(`[${tag}] блоки: ${heads.join(', ')}`);
-    // таблица этапа: без «Обоснования», форма без словесной оценки и предпочтительная первой, поля доз одной ширины
+    if (!heads.includes('Удачные сочетания') || !heads.includes('Варианты дополнения')) errs.push(`[${tag}] блоки: ${heads.join(', ')}`);
+    // единый блок: заказы с составом, в строке нет полей, форма и приём — по клику
     const st = await p.evaluate(() => ({
-      cols: [...document.querySelectorAll('#out .st thead th')].map(e => e.textContent.trim()).filter(Boolean),
-      rated: [...document.querySelectorAll('#out .st [data-form] option')].filter(o => /предпочтительно|можно|с ограничениями|нельзя/.test(o.textContent)).length,
-      firstBest: [...document.querySelectorAll('#out .st [data-form]')].every(s => s.options.length < 2 || !s.dataset.r),
-      doseW: [...new Set([...document.querySelectorAll('#out .dose')].map(e => Math.round(e.getBoundingClientRect().width)))].length,
-      zoneX: [...new Set([...document.querySelectorAll('#out .st td:nth-child(3) .sev')].map(e => Math.round(e.getBoundingClientRect().left)))].length,
+      groups: document.querySelectorAll('#out .g').length, rows: document.querySelectorAll('#out .r').length,
+      fields: document.querySelectorAll('#out .r select').length,
+      inputs: [...new Set([...document.querySelectorAll('#out .r .d input')].map(e => Math.round(e.getBoundingClientRect().width)))].length,
+      headers: [...document.querySelectorAll('#out .g .gh')].every(h => h.querySelector('.no') && h.querySelector('.t')),
+      old: !!document.querySelector('#out .sched, #out .prod, #out table.st'),
     }));
-    if (st.cols.join(',') !== 'Молекула,Форма,Доза, сут,Приём' || st.rated || st.doseW !== 1 || st.zoneX !== 1) errs.push(`[${tag}] таблица этапа: ${JSON.stringify(st)}`);
-    if (tag === 'desktop') { // три блока — в один ряд
-      const row = await p.$$eval('#out .grid3 > .card', c => ({ n: c.length, one: new Set(c.map(e => Math.round(e.getBoundingClientRect().top))).size === 1 }));
-      if (row.n !== 3 || !row.one) errs.push(`[desktop] ряд из трёх блоков: ${JSON.stringify(row)}`);
-    }
+    if (!st.groups || !st.rows || st.fields || st.inputs !== 1 || !st.headers || st.old) errs.push(`[${tag}] блок этапа: ${JSON.stringify(st)}`);
+    await p.click('#out .r .rn');
+    const ed = await p.$$eval('#out .r.open .redit select', s => s.length);
+    if (ed < 3) errs.push(`[${tag}] правка строки: полей ${ed}`);
+    await p.click('#out .r.open .rn');
     const order = await p.evaluate(() => orderText());
     if (!/ЗАКАЗ 1:/.test(order) || /ФИО/.test(order)) errs.push(`[${tag}] текст заказа`);
     await p.click('#copyBtn');
@@ -87,12 +87,12 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     // отправка в конструктор заказов: формат ni-order, событие и черновик
     await p.evaluate(() => { window.__got = null; document.addEventListener('ni-order', e => { window.__got = e.detail; }, { once: true }); });
     await p.click('#sendBtn');
-    const sent = await p.evaluate(() => ({ ev: window.__got && window.__got.orders.length, draft: JSON.parse(localStorage.getItem('ni_order_draft') || 'null'), prods: document.querySelectorAll('#out .prod').length }));
+    const sent = await p.evaluate(() => ({ ev: window.__got && window.__got.orders.length, draft: JSON.parse(localStorage.getItem('ni_order_draft') || 'null'), prods: document.querySelectorAll('#out .g').length }));
     if (!sent.ev || !sent.draft || sent.draft.type !== 'ni-order' || sent.draft.orders.length !== sent.prods) errs.push(`[${tag}] отправка в конструктор: ${JSON.stringify({ ev: sent.ev, prods: sent.prods })}`);
     if (tag === 'desktop') {
       console.log('дата:', date.trim(), '| значения:', vals.join(' '), '| итог:', title);
       console.log('блоки:', heads.join(', '));
-      console.log('1-й этап:', mols.length, 'молекул | капсул за приём:', caps.join(', '), '| таурин 300 мг →', tz);
+      console.log('1-й этап:', mols.length, 'молекул, заказов', await p.$$eval('#out .g', x => x.length), '| капсул за приём:', caps.join(', '), '| таурин 300 мг →', tz);
       console.log('в конструктор:', sent.draft.orders.map(o => `${o.form} ${o.slot} ×${o.items.length}`).join('; '));
     }
     if (out) await p.screenshot({ path: `${out}/mito-${tag}.png`, fullPage: true });
@@ -109,33 +109,31 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     for (const [v, n] of [['light', 5], ['pro', 12]]) {
       await p.setInputFiles('#pdf1', vpdf[v]);
       await p.waitForFunction(x => document.querySelector('#variant').value === x, v, { timeout: 30000 });
-      const k = await p.$$eval('#an .ind, #an .zc', x => x.length), m = await p.$$eval('#out .st tbody tr', x => x.length);
+      const k = await p.$$eval('#an .ind, #an .zc', x => x.length), m = await p.$$eval('#out .r', x => x.length);
       if (k !== n || !m) errs.push(`[${tag}] ${v}: показателей ${k}, молекул ${m}`);
       if (tag === 'desktop') console.log(`${v}: показателей ${k}, молекул в 1-м этапе ${m}`);
     }
     await p.selectOption('#variant', 'max');
     if ((await p.$$eval('#an .ind, #an .zc', x => x.length)) !== 15) errs.push(`[${tag}] ручной выбор комплектации`);
     // 6. образец без PDF, ширина страницы
-    await p.goto(URL); await p.click('#demoBtn'); await p.waitForSelector('#out .st');
+    await p.goto(URL); await p.click('#demoBtn'); await p.waitForSelector('#out .gs');
     const sw = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (sw > 0) errs.push(`[${tag}] горизонтальная прокрутка ${sw}px`);
     if ((await p.title()) !== 'Митобустеры') errs.push(`[${tag}] заголовок страницы: ${await p.title()}`);
-    if (tag === 'mobile') { // строки этапа — карточки, без прокрутки таблицы вбок, поля ≥ 16 px
-      const m = await p.evaluate(() => {
-        const w = document.querySelector('#out .stage .tbl-wrap'), tr = document.querySelector('#out .st tbody tr');
-        const small = [...document.querySelectorAll('#out select, #out input, .bar select, .bar input:not([type=checkbox]):not([type=file]), #an select')].filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).length;
-        return { over: w.scrollWidth - w.clientWidth, disp: getComputedStyle(tr).display, small };
-      });
-      if (m.over > 0 || m.disp !== 'block' || m.small) errs.push(`[mobile] карточки этапа: ${JSON.stringify(m)}`);
+    if (tag === 'mobile') { // строки видны целиком, поля не мельче 16 px
+      const m = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        small: [...document.querySelectorAll('#out .r .d input, .bar select, .bar input:not([type=checkbox]):not([type=file]), #an select')].filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).length }));
+      if (m.over > 0 || m.small) errs.push(`[mobile] строки этапа: ${JSON.stringify(m)}`);
       if (out) await p.screenshot({ path: `${out}/mito-mobile-final.png`, fullPage: true });
     }
+
     await p.close();
   }
   // 7. страница работает там, где веб-воркеры запрещены; в HTML нет управляющих байтов
   { const p = await b.newPage(); p.on('pageerror', e => errs.push(`[без воркеров] ${e.message}`));
     await p.addInitScript(() => { window.Worker = undefined; });
     await p.goto(URL); await p.setInputFiles('#pdf1', pdf);
-    await p.waitForSelector('#out .st', { timeout: 30000 }).catch(() => errs.push('[без воркеров] PDF не прочитан'));
+    await p.waitForSelector('#out .gs', { timeout: 30000 }).catch(() => errs.push('[без воркеров] PDF не прочитан'));
     console.log('без воркеров: шкал', await p.$$eval('#an .bub', x => x.length));
     if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'latin1'))) errs.push('в index.html есть управляющие байты');
     await p.close(); }

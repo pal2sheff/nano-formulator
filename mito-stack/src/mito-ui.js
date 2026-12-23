@@ -12,7 +12,7 @@ const IND_SHORT = { phag: 'Фагоцитоз', nst: 'НСТ-тест', os: 'О�
   c1: 'Комплекс I', c2: 'Комплекс II', c3: 'Комплекс III', c4: 'Комплекс IV', c5: 'Комплекс V', memb: 'Мембрана', stress: 'Реакция на стресс', nonmito: 'Немитохондр. дыхание' };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-const MS = { parsed: null, prev: null, cond: [], choice: {}, add: [], remove: [], form: {}, amt: {}, slot: {}, times: {}, unlim: false, weeks: MITO_CFG.stage1Default, start: iso(new Date()) };
+const MS = { open: null, parsed: null, prev: null, cond: [], choice: {}, add: [], remove: [], form: {}, amt: {}, slot: {}, times: {}, unlim: false, weeks: MITO_CFG.stage1Default, start: iso(new Date()) };
 let MLAST = null;
 
 /* ---------- pdf.js: библиотека и воркер встроены в страницу ---------- */
@@ -102,35 +102,37 @@ function molCell(r) {
   if (r.kind === 'group') h += `<select class="gsel" data-choice="${r.group}" aria-label="Позиция группы ${mEsc(r.label)}">${mitoGroupMembers(r.group).map(n => `<option${n === r.n ? ' selected' : ''}>${mEsc(n)}</option>`).join('')}</select>`;
   return h;
 }
-const rmBtn = key => `<button class="rm" data-rm="${mEsc(key)}" type="button" title="Убрать из стека" aria-label="Убрать">×</button>`;
-function stageTable(pk) {
+const rmBtn = key => `<button class="x" data-rm="${mEsc(key)}" type="button" title="Убрать из стека" aria-label="Убрать">×</button>`;
+// строка состава: молекула и доза; форма, приём и позиция группы — по клику на название
+function molRow(x, amt) {
+  const r = x.r, open = MS.open === x.n, rng = `суб ${fmt(x.d.sub, 3)} · проф ${fmt(x.d.prof, 3)} · тер ${fmt(x.d.ther, 3)} · макс ${fmt(x.d.max, 3)} ${x.unit}` + (x.d.ul != null ? ` · UL ${fmt(x.d.ul, 3)}` : '');
+  const sel = (attr, opts, cur) => `<select data-${attr}="${mEsc(x.n)}">${opts.map(([v, n]) => `<option value="${mEsc(v)}"${v === cur ? ' selected' : ''}>${mEsc(n)}</option>`).join('')}</select>`;
+  const edit = !open ? '' : `<div class="redit">
+    ${r.kind === 'group' ? sel('choice-' + r.group, mitoGroupMembers(r.group).map(n => [n, n]), x.n) : ''}
+    ${sel('form', x.forms.map(f => [f.code, FORM_SHORT[f.code] || f.n]), x.form)}
+    ${sel('slot', MITO_SLOTS.map(s => [s, MITO_SLOT_N[s]]), x.times === 2 ? 'morning' : x.slots[0])}
+    ${sel('times', [['1', '1 раз'], ['2', '2 раза']], String(x.times))}</div>`;
+  return `<div class="r${open ? ' open' : ''}">
+    <button class="rn" type="button" data-open="${mEsc(x.n)}" aria-expanded="${open}">${mEsc(r.label)}${r.kind === 'group' ? ` <i class="pos">${mEsc(x.n)}</i>` : ''}</button>
+    <span class="d" title="${mEsc(rng)}"><input type="number" min="0" step="any" value="${+amt.toFixed(3)}" data-amt="${mEsc(x.n + '|' + x.form)}" data-times="${x.times}" aria-label="Доза ${mEsc(x.n)}"><span class="u">${mEsc(x.unit)}</span>${x.zone && x.zone !== 'prof' ? `<i class="z">${mEsc(x.zoneN)}</i>` : ''}</span>
+    ${rmBtn(r.key)}${edit}
+    ${x.notes.filter(n => /^(ограничено|выше максимума|выше верхнего)/.test(n)).map(n => `<div class="rw">${mEsc(n)}</div>`).join('')}</div>`;
+}
+// этап: заказы аптеке, в каждом — состав; форма, приём и итог стоят в заголовке заказа
+function stageHtml(pk) {
   if (!pk.list.length) return '<p class="muted">Нет молекул.</p>';
-  const rows = pk.list.map(x => {
-    const r = x.r, key = x.n + '|' + x.form;
-    const fsel = `<select data-form="${mEsc(x.n)}" aria-label="Форма: ${mEsc(x.n)}">${x.forms.map(f => `<option value="${f.code}"${f.code === x.form ? ' selected' : ''}>${mEsc(FORM_SHORT[f.code] || f.n)}</option>`).join('')}</select>`;
-    const rng = `суб ${fmt(x.d.sub, 3)} · проф ${fmt(x.d.prof, 3)} · тер ${fmt(x.d.ther, 3)} · макс ${fmt(x.d.max, 3)} ${x.unit}` + (x.d.ul != null ? ` · UL ${fmt(x.d.ul, 3)}` : '');
-    const dose = `<div class="dose" title="${mEsc(rng)}"><input type="number" min="0" step="any" value="${+x.amt.toFixed(3)}" data-amt="${mEsc(key)}" aria-label="Доза ${mEsc(x.n)}"><span class="u">${mEsc(x.unit)}</span></div>${x.zone ? mSev(ZONE_SEV[x.zone], x.zoneN, rng) : ''}`;
-    const slot = x.times === 2 ? 'morning' : x.slots[0];
-    const ssel = `<div class="slotsel"><select data-slot="${mEsc(x.n)}" aria-label="Приём ${mEsc(x.n)}">${MITO_SLOTS.map(s => `<option value="${s}"${s === slot ? ' selected' : ''}>${MITO_SLOT_N[s]}</option>`).join('')}</select>
-      <select data-times="${mEsc(x.n)}" aria-label="Приёмов в день ${mEsc(x.n)}"><option value="1"${x.times === 1 ? ' selected' : ''}>1×</option><option value="2"${x.times === 2 ? ' selected' : ''}>2×</option></select></div>
-      ${x.food ? `<div class="muted small">${FOOD_N[x.food]}</div>` : ''}`;
-    return `<tr><td class="c-mol">${molCell(r)}</td><td data-l="Форма">${fsel}</td><td data-l="Доза, сут">${dose}${x.notes.filter(t => /^(ограничено|выше максимума)/.test(t)).map(t => `<div class="c-mod small">${mEsc(t)}</div>`).join('')}</td><td data-l="Приём">${ssel}</td><td class="c-rm">${rmBtn(r.key)}</td></tr>`;
+  const byN = new Map(pk.list.map(x => [x.n, x]));
+  const body = pk.products.map(p => {
+    const tot = p.code === 'КП' ? `${p.units} капс. · ${fmt(p.mg, 0)} мг` : p.ml ? `≈ ${p.units} кап.` : `1 ${mEsc(p.unitN)}`;
+    const sub = [MITO_SLOT_N[p.slot].toLowerCase(), p.food !== 'any' ? MITO_FOOD_N[p.food] : ''].filter(Boolean).join(', ');
+    return `<div class="g"><div class="gh"><span class="no">${p.no}</span><b>${mEsc(FORM_SHORT[p.code] || p.n)}</b><span class="m">${mEsc(sub)}</span><span class="t">${tot}</span></div>
+      ${p.items.map(it => molRow(byN.get(it.it.n), it.amt)).join('')}
+      ${p.warn.map(w => `<div class="rw">${mEsc(w)}</div>`).join('')}</div>`;
   }).join('');
-  return `<div class="tbl-wrap"><table class="t st"><thead><tr><th>Молекула</th><th>Форма</th><th>Доза, сут</th><th>Приём</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="gs">${body}</div>`;
 }
-function scheduleHtml(pk) {
-  const col = s => {
-    const ps = pk.products.filter(p => p.slot === s);
-    if (!ps.length) return '';
-    return `<div class="scol"><div class="sh">${MITO_SLOT_N[s]}</div>${ps.map(p => `<div class="prod">
-      <div class="ph"><b>${p.no}. ${mEsc(FORM_SHORT[p.code] || p.n)}</b> <span class="muted">${p.code === 'КП' ? `${p.units} капс. · ${fmt(p.mg, 0)} мг` : p.ml ? `≈ ${p.units} кап.` : '1 ' + p.unitN}${p.food !== 'any' ? ' · ' + MITO_FOOD_N[p.food] : ''}</span></div>
-      <ul>${p.items.map(x => `<li>${mEsc(x.it.n)} — ${fmt(x.amt, 3)} ${mEsc(UNIT_N[siteDose(x.it.n, p.code).u] || siteDose(x.it.n, p.code).u)}</li>`).join('')}</ul>
-      ${p.warn.map(w => `<div class="c-crit small">${mEsc(w)}</div>`).join('')}</div>`).join('')}</div>`;
-  };
-  return `<div class="sched">${MITO_SLOTS.map(col).join('')}</div>`;
-}
-const card = (h, body, cls = '') => `<div class="card ${cls}"><div class="card-h"><h2>${h}</h2></div>${body}</div>`;
 
+const card = (h, body, cls = '') => `<div class="card ${cls}"><div class="card-h"><h2>${h}</h2></div>${body}</div>`;
 function combosHtml(c) {
   if (!c.inStack.length) return '';
   const P = {}; // по парам: «A + B — типы синергии»
@@ -155,11 +157,12 @@ function render() {
   const cb = mitoCombos(st, MS.cond);
   const stage2 = st.stage2.length ? `<div class="alist">${(pk2 ? pk2.list : []).map(x => `<div class="arow"><div><b>${mEsc(x.r.label)}</b>${x.r.kind === 'group' ? ` <span class="muted small">${mEsc(x.n)}</span>` : ''} — ${mEsc((FORM_SHORT[x.form] || x.formN).toLowerCase())}, ${fmt(x.amt, 3)} ${mEsc(x.unit)}</div>${rmBtn(x.r.key)}</div>`).join('')}</div>` : '';
   const combos = combosHtml(cb), opts = optionsHtml(cb);
+  const poly = `${pk1.poly.mols} молекул · ${pk1.poly.products} ${pk1.poly.products === 1 ? 'заказ' : pk1.poly.products < 5 ? 'заказа' : 'заказов'} · ${pk1.poly.intakes} ${pk1.poly.intakes === 1 ? 'приём' : 'приёма'} в день`;
   out.innerHTML = `
   <div class="card stage"><div class="card-h"><h2 class="st-${title[0]}">${mEsc(title[1])}</h2>
-    <div class="acts"><button class="btn primary" id="copyBtn" type="button">Копировать заказ</button><button class="btn" id="sendBtn" type="button">Отправить в конструктор заказов</button></div></div>${stageTable(pk1)}</div>
-  <div class="grid3">
-    ${card('Схема приёма (варианты)', scheduleHtml(pk1))}
+    <div class="acts"><button class="btn primary" id="copyBtn" type="button">Копировать заказ</button><button class="btn" id="sendBtn" type="button">Отправить в конструктор заказов</button></div></div>
+    <div class="sum">${poly}${ctl ? ` · контроль ${mEsc(ctl)}` : ''}</div>${stageHtml(pk1)}</div>
+  <div class="grid2">
     ${combos ? card('Удачные сочетания', combos) : ''}
     ${opts ? card('Варианты дополнения', opts) : ''}
   </div>
@@ -216,15 +219,19 @@ function mitoInit() {
     const t = e.target;
     if (t.closest('#copyBtn')) return mitoCopy(orderText());
     if (t.closest('#sendBtn')) return mitoSendOrder();
+    const op = t.closest('[data-open]');
+    if (op) { MS.open = MS.open === op.dataset.open ? null : op.dataset.open; return render(); }
     const rm = t.closest('[data-rm]'), ad = t.closest('[data-add]');
     if (rm) { const k = rm.dataset.rm; MS.add = MS.add.filter(x => x !== k); if (!MS.remove.includes(k)) MS.remove.push(k); render(); }
     if (ad) { const k = ad.dataset.add; MS.remove = MS.remove.filter(x => x !== k); if (!MS.add.includes(k)) MS.add.push(k); render(); }
   });
   out.addEventListener('change', e => {
     const t = e.target, d = t.dataset;
-    if (d.choice) MS.choice[d.choice] = t.value;
+    const ch = Object.keys(d).find(k => k.startsWith('choice-'));
+    if (ch) MS.choice[ch.slice(7)] = t.value;
+    else if (d.choice) MS.choice[d.choice] = t.value;
     else if (d.form) MS.form[d.form] = t.value;
-    else if (d.amt) MS.amt[d.amt] = +t.value > 0 ? +t.value : null;
+    else if (d.amt) MS.amt[d.amt] = +t.value > 0 ? +t.value * (+t.dataset.times || 1) : null; // в строке — доза на приём
     else if (d.slot) MS.slot[d.slot] = t.value;
     else if (d.times) MS.times[d.times] = +t.value;
     else return;
