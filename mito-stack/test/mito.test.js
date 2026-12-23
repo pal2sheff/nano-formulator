@@ -252,3 +252,33 @@ test('MITO Pro: отклонения проб по колонкам, компл�
   for (const id in p.complexes) { assert.equal(p.complexes[id].zone, P.complexes[id].zone, id); assert.equal(p.complexes[id].shift, P.complexes[id].shift, id); }
   assert.equal(A.mitoZones(Object.assign({}, p, { variantSel: 'max' })).length, 15, 'ручной выбор комплектации врачом');
 });
+
+test('устойчивость разбора: особенности текстового слоя настоящих бланков', () => {
+  const clone = () => JSON.parse(JSON.stringify(LINES));
+  const setText = l => { l.t = l.f.map(f => f.s).join(' ').replace(/\s+/g, ' ').trim(); };
+  const zones = p => JSON.stringify([Object.fromEntries(Object.entries(p.values).map(([k, v]) => [k, v.zone])),
+    Object.fromEntries(Object.entries(p.complexes).map(([k, v]) => [k, v.zone]))]);
+  const ref = zones(P);
+  const cases = {
+    'неразрывные и тонкие пробелы': L => L.forEach(l => { l.f.forEach(f => { f.s = f.s.replace(/ /g, '\u00a0'); }); setText(l); }),
+    'пробел перед точкой номера': L => L.forEach(l => { if (/^\d+\.$/.test(l.f[0] && l.f[0].s)) { l.f[0].s = l.f[0].s.replace('.', ' .'); setText(l); } }),
+    'другая нумерация показателей': L => { let n = 7; L.forEach(l => { if (/^\d+\.$/.test(l.f[0] && l.f[0].s)) { l.f[0].s = (++n) + '.'; setText(l); } }); },
+    'десятичная запятая в отклонениях проб': L => L.forEach(l => l.f.forEach(f => { if (/^[+−-]?\d+\.\d+%$/.test(f.s)) { f.s = f.s.replace('.', ','); setText(l); } })),
+    'минус-юникод в отклонениях': L => L.forEach(l => l.f.forEach(f => { if (/^-\d/.test(f.s)) { f.s = f.s.replace('-', '−'); setText(l); } })),
+    'проценты без пробела': L => L.forEach(l => l.f.forEach(f => { if (/^\d+ %$/.test(f.s)) { f.s = f.s.replace(' ', ''); setText(l); } })),
+    'интерпретация разбита на две строки': L => { const i = L.findIndex(l => /^Работа III комплекса.*:$/.test(l.t)); const s = L[i + 1].t, k = Math.floor(s.length / 2);
+      L.splice(i + 1, 1, { page: L[i].page, y: L[i].y - 10, f: [{ x: 57, s: s.slice(0, k) }], t: s.slice(0, k) }, { page: L[i].page, y: L[i].y - 20, f: [{ x: 57, s: s.slice(k) }], t: s.slice(k) }); },
+    'шкалы проб сдвинуты по горизонтали': L => L.forEach(l => { if (l.page === 3 && l.y > 400 && l.y < 620) l.f.forEach(f => { f.x += 18; }); }),
+  };
+  for (const [name, mut] of Object.entries(cases)) {
+    const L = clone(); mut(L);
+    const p = A.parseReport(L, A.MITO_RULES);
+    assert.deepEqual(plain(p.warnings), [], name);
+    assert.equal(p.variant, 'max', name);
+    assert.equal(p.date, '30.01.2026', name);
+    assert.deepEqual(plain(Object.values(p.values).map(v => v.v)), [23, 31, 50, 10, 42, 18, 47], name);
+    assert.equal(zones(p), ref, name);
+    // отклонения проб выводятся справочно: формат числа берётся из бланка, но значение должно быть найдено
+    for (const id of Object.keys(P.complexes)) assert.ok(p.complexes[id].shift, `${name}: нет отклонения ${id}`);
+  }
+});
