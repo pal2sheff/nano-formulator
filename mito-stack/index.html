@@ -644,36 +644,32 @@ main.wide, .top-in { max-width: 1680px; }
 .kpis b { font-family: var(--mono); color: var(--text); font-weight: 500; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .card.warnbox { border-left: 4px solid var(--mod); display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
-/* таблица этапа */
-table.st { min-width: 760px; }
-table.st td { font-size: 13px; }
-table.st td:nth-child(1) { width: 42%; } table.st td:nth-child(2) { width: 21%; } table.st td:nth-child(3) { width: 17%; } table.st td:nth-child(4) { width: 20%; } table.st td:nth-child(5) { width: 28px; }
-.st select { display: block; width: 100%; }
-.slotsel { display: flex; gap: 4px; } .slotsel select:last-child { width: auto; flex: none; }
-.mn { font-weight: 600; line-height: 1.3; }
-.gsel { margin-top: 4px; width: 100%; }
-.mtags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-.dose { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); width: 128px; max-width: 100%; margin-bottom: 4px; }
-.dose:focus-within { border-color: var(--accent); }
-.dose input { border: 0; background: transparent; padding: 4px 6px 4px 8px; width: 100%; min-width: 0; font: inherit; font-family: var(--mono); text-align: right; color: var(--text); outline: none; }
-.dose .u { color: var(--muted); font-size: 12px; white-space: nowrap; width: 34px; padding-right: 6px; }
-.why { display: flex; flex-direction: column; gap: 3px; color: var(--text-2); line-height: 1.4; }
-.c-mod { color: var(--mod); } .c-crit { color: var(--crit); } .c-ok { color: var(--ok); }
-.rm { border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 6px; width: 26px; height: 26px; font-size: 18px; line-height: 1; flex: none; }
-.rm:hover { background: var(--crit-bg); color: var(--crit); }
-details.zl > summary { cursor: pointer; color: var(--text-2); list-style: none; }
-details.zl > summary::-webkit-details-marker { display: none; }
-details.zl > summary::before { content: '▸ '; color: var(--muted); }
-details.zl[open] > summary::before { content: '▾ '; }
-details.zl > div { margin-top: 3px; font-size: 12.5px; }
-/* схема приёма */
-.sched { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
-.prod { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
-.prod ul { margin: 6px 0 0; padding-left: 18px; } .prod li { margin: 2px 0; }
+/* этап: заказы и состав, минимум полей */
+.sum { color: var(--muted); font-size: 12.5px; margin: -4px 0 12px; }
+.gs { display: flex; flex-direction: column; gap: 12px; }
+.gh { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.gh .no { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 999px; background: var(--ni-blue, var(--accent)); color: #fff; font-size: 11px; font-family: var(--mono); font-weight: 400; flex: none; }
+.gh .m { font-weight: 400; color: var(--muted); }
+.gh .t { margin-left: auto; font-weight: 400; font-family: var(--mono); font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
+.r { display: grid; grid-template-columns: minmax(0, 1fr) auto 22px; align-items: baseline; gap: 8px; padding: 5px 0; border-bottom: 1px dotted var(--border); }
+.g .r:last-child { border-bottom: 0; }
+.rn { border: 0; background: none; padding: 0; font: inherit; text-align: left; color: var(--text); cursor: pointer; }
+.rn:hover, .r.open .rn { color: var(--ni-blue, var(--accent)); }
+.rn .pos { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.r .d { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.r .d input { border: 0; border-bottom: 1px dashed var(--border-2); background: transparent; width: 68px; padding: 0 2px 1px; font: inherit; font-family: var(--mono); font-size: 14.5px; text-align: right; color: var(--text); outline: none; }
+.r .d input:focus { border-bottom-color: var(--accent); }
+.r .d .u { color: var(--muted); font-size: 12.5px; width: 26px; }
+.r .d .z { font-style: normal; font-size: 11.5px; color: var(--mod); }
+.x { border: 0; background: transparent; color: transparent; cursor: pointer; width: 22px; height: 22px; border-radius: 6px; font-size: 16px; line-height: 1; padding: 0; }
+.r:hover .x, .x:focus-visible { color: var(--muted); }
+.x:hover { background: var(--crit-bg); color: var(--crit); }
+.redit { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 2px; }
+.redit select { border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); padding: 4px 6px; font: inherit; font-size: 13px; max-width: 100%; }
+.rw { grid-column: 1 / -1; font-size: 12.5px; color: var(--mod); }
 /* нижние блоки */
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
-.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
-.grid3 > .card { margin-top: 0 !important; }
+.grid2 > .card { margin-top: 0 !important; }
 .grid2 > .card { margin-top: 0 !important; }
 .alist { display: flex; flex-direction: column; gap: 6px; }
 .arow { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13.5px; }
@@ -681,39 +677,26 @@ details.zl > div { margin-top: 3px; font-size: 12.5px; }
 .docv { padding: 7px 10px; border-radius: 8px; background: var(--surface-2); margin-bottom: 8px; font-size: 13.5px; font-weight: 500; }
 .docv.ok { background: var(--ok-bg); } .docv.mod { background: var(--mod-bg); } .docv.major, .docv.crit { background: var(--crit-bg); }
 #out .fnd { margin-bottom: 8px; }
-@media (max-width: 1250px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 1100px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } }
-/* телефон и узкий планшет: строки этапа — карточки, поля 16 px (без автоувеличения на iOS), крупные кнопки */
+@media (max-width: 1100px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+/* телефон: крупные поля и кнопки */
 @media (max-width: 820px) {
   main.wide { padding: 12px; }
   .card { padding: 14px; }
-  .tbl-wrap { overflow: visible; margin: 0; padding: 0; }
-  table.st { min-width: 0; }
-  table.st thead { display: none; }
-  table.st, table.st tbody, table.st tr, table.st td { display: block; width: auto !important; }
-  table.st tr { position: relative; border: 1px solid var(--border); border-radius: 10px; padding: 10px 44px 10px 12px; margin-bottom: 10px; background: var(--surface); }
-  table.st td { border: 0; padding: 0; margin-top: 8px; font-size: 14px; }
-  table.st td.c-mol { margin-top: 0; }
-  table.st td[data-l]::before { content: attr(data-l); display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
-  table.st td.c-rm { position: absolute; top: 6px; right: 6px; margin: 0; }
-  .rm { width: 36px; height: 36px; font-size: 22px; }
-  .mn { font-size: 15px; }
-  .zsel, .st select, .gsel, .dose input, .fld.inl select, .fld.inl input { font-size: 16px; }
-  .zsel, .st select, .gsel { padding: 6px 8px; }
-  .slotsel select:first-child { flex: 1 1 auto; }
+  .r { grid-template-columns: minmax(0, 1fr) auto 26px; }
+  .r .d input, .redit select, .zsel, .gsel, .fld.inl select, .fld.inl input { font-size: 16px; }
+  .x { width: 26px; height: 26px; }
   .btn { min-height: 40px; }
   .btn.sm { min-width: 40px; }
   .stage > .card-h { flex-direction: column; align-items: stretch; }
   .stage > .card-h h2 { font-size: 18px; }
   .acts .btn { flex: 1 1 0; justify-content: center; }
-  .kpis { gap: 4px 12px; }
-  .sched { grid-template-columns: minmax(0, 1fr); }
   .cchip { font-size: 13px; padding: 7px 10px; }
   .arow { padding: 9px 10px; }
 }
+@media (max-width: 1100px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .bar-sp { display: none; } .bar-row > .btn { flex: 1 1 auto; justify-content: center; } .fld.inl { flex: 1 1 140px; } .zgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .zc { padding: 6px; } .zh { font-size: 12.5px; } .unlim { padding: 4px 0; } }
 @media print {
-  .top, .bar, .acts, .tabs, .rm, [data-add], .tip { display: none !important; }
+  .top, .bar, .acts, .x, [data-add], .tip { display: none !important; }
   .card { box-shadow: none; break-inside: avoid; } .grid2 { display: block; }
   select, input { border: 0 !important; -webkit-appearance: none; appearance: none; }
 }
@@ -11731,7 +11714,7 @@ const IND_SHORT = { phag: 'Фагоцитоз', nst: 'НСТ-тест', os: 'О�
   c1: 'Комплекс I', c2: 'Комплекс II', c3: 'Комплекс III', c4: 'Комплекс IV', c5: 'Комплекс V', memb: 'Мембрана', stress: 'Реакция на стресс', nonmito: 'Немитохондр. дыхание' };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-const MS = { parsed: null, prev: null, cond: [], choice: {}, add: [], remove: [], form: {}, amt: {}, slot: {}, times: {}, unlim: false, weeks: MITO_CFG.stage1Default, start: iso(new Date()) };
+const MS = { open: null, parsed: null, prev: null, cond: [], choice: {}, add: [], remove: [], form: {}, amt: {}, slot: {}, times: {}, unlim: false, weeks: MITO_CFG.stage1Default, start: iso(new Date()) };
 let MLAST = null;
 
 /* ---------- pdf.js: библиотека и воркер встроены в страницу ---------- */
@@ -11821,35 +11804,37 @@ function molCell(r) {
   if (r.kind === 'group') h += `<select class="gsel" data-choice="${r.group}" aria-label="Позиция группы ${mEsc(r.label)}">${mitoGroupMembers(r.group).map(n => `<option${n === r.n ? ' selected' : ''}>${mEsc(n)}</option>`).join('')}</select>`;
   return h;
 }
-const rmBtn = key => `<button class="rm" data-rm="${mEsc(key)}" type="button" title="Убрать из стека" aria-label="Убрать">×</button>`;
-function stageTable(pk) {
+const rmBtn = key => `<button class="x" data-rm="${mEsc(key)}" type="button" title="Убрать из стека" aria-label="Убрать">×</button>`;
+// строка состава: молекула и доза; форма, приём и позиция группы — по клику на название
+function molRow(x, amt) {
+  const r = x.r, open = MS.open === x.n, rng = `суб ${fmt(x.d.sub, 3)} · проф ${fmt(x.d.prof, 3)} · тер ${fmt(x.d.ther, 3)} · макс ${fmt(x.d.max, 3)} ${x.unit}` + (x.d.ul != null ? ` · UL ${fmt(x.d.ul, 3)}` : '');
+  const sel = (attr, opts, cur) => `<select data-${attr}="${mEsc(x.n)}">${opts.map(([v, n]) => `<option value="${mEsc(v)}"${v === cur ? ' selected' : ''}>${mEsc(n)}</option>`).join('')}</select>`;
+  const edit = !open ? '' : `<div class="redit">
+    ${r.kind === 'group' ? sel('choice-' + r.group, mitoGroupMembers(r.group).map(n => [n, n]), x.n) : ''}
+    ${sel('form', x.forms.map(f => [f.code, FORM_SHORT[f.code] || f.n]), x.form)}
+    ${sel('slot', MITO_SLOTS.map(s => [s, MITO_SLOT_N[s]]), x.times === 2 ? 'morning' : x.slots[0])}
+    ${sel('times', [['1', '1 раз'], ['2', '2 раза']], String(x.times))}</div>`;
+  return `<div class="r${open ? ' open' : ''}">
+    <button class="rn" type="button" data-open="${mEsc(x.n)}" aria-expanded="${open}">${mEsc(r.label)}${r.kind === 'group' ? ` <i class="pos">${mEsc(x.n)}</i>` : ''}</button>
+    <span class="d" title="${mEsc(rng)}"><input type="number" min="0" step="any" value="${+amt.toFixed(3)}" data-amt="${mEsc(x.n + '|' + x.form)}" data-times="${x.times}" aria-label="Доза ${mEsc(x.n)}"><span class="u">${mEsc(x.unit)}</span>${x.zone && x.zone !== 'prof' ? `<i class="z">${mEsc(x.zoneN)}</i>` : ''}</span>
+    ${rmBtn(r.key)}${edit}
+    ${x.notes.filter(n => /^(ограничено|выше максимума|выше верхнего)/.test(n)).map(n => `<div class="rw">${mEsc(n)}</div>`).join('')}</div>`;
+}
+// этап: заказы аптеке, в каждом — состав; форма, приём и итог стоят в заголовке заказа
+function stageHtml(pk) {
   if (!pk.list.length) return '<p class="muted">Нет молекул.</p>';
-  const rows = pk.list.map(x => {
-    const r = x.r, key = x.n + '|' + x.form;
-    const fsel = `<select data-form="${mEsc(x.n)}" aria-label="Форма: ${mEsc(x.n)}">${x.forms.map(f => `<option value="${f.code}"${f.code === x.form ? ' selected' : ''}>${mEsc(FORM_SHORT[f.code] || f.n)}</option>`).join('')}</select>`;
-    const rng = `суб ${fmt(x.d.sub, 3)} · проф ${fmt(x.d.prof, 3)} · тер ${fmt(x.d.ther, 3)} · макс ${fmt(x.d.max, 3)} ${x.unit}` + (x.d.ul != null ? ` · UL ${fmt(x.d.ul, 3)}` : '');
-    const dose = `<div class="dose" title="${mEsc(rng)}"><input type="number" min="0" step="any" value="${+x.amt.toFixed(3)}" data-amt="${mEsc(key)}" aria-label="Доза ${mEsc(x.n)}"><span class="u">${mEsc(x.unit)}</span></div>${x.zone ? mSev(ZONE_SEV[x.zone], x.zoneN, rng) : ''}`;
-    const slot = x.times === 2 ? 'morning' : x.slots[0];
-    const ssel = `<div class="slotsel"><select data-slot="${mEsc(x.n)}" aria-label="Приём ${mEsc(x.n)}">${MITO_SLOTS.map(s => `<option value="${s}"${s === slot ? ' selected' : ''}>${MITO_SLOT_N[s]}</option>`).join('')}</select>
-      <select data-times="${mEsc(x.n)}" aria-label="Приёмов в день ${mEsc(x.n)}"><option value="1"${x.times === 1 ? ' selected' : ''}>1×</option><option value="2"${x.times === 2 ? ' selected' : ''}>2×</option></select></div>
-      ${x.food ? `<div class="muted small">${FOOD_N[x.food]}</div>` : ''}`;
-    return `<tr><td class="c-mol">${molCell(r)}</td><td data-l="Форма">${fsel}</td><td data-l="Доза, сут">${dose}${x.notes.filter(t => /^(ограничено|выше максимума)/.test(t)).map(t => `<div class="c-mod small">${mEsc(t)}</div>`).join('')}</td><td data-l="Приём">${ssel}</td><td class="c-rm">${rmBtn(r.key)}</td></tr>`;
+  const byN = new Map(pk.list.map(x => [x.n, x]));
+  const body = pk.products.map(p => {
+    const tot = p.code === 'КП' ? `${p.units} капс. · ${fmt(p.mg, 0)} мг` : p.ml ? `≈ ${p.units} кап.` : `1 ${mEsc(p.unitN)}`;
+    const sub = [MITO_SLOT_N[p.slot].toLowerCase(), p.food !== 'any' ? MITO_FOOD_N[p.food] : ''].filter(Boolean).join(', ');
+    return `<div class="g"><div class="gh"><span class="no">${p.no}</span><b>${mEsc(FORM_SHORT[p.code] || p.n)}</b><span class="m">${mEsc(sub)}</span><span class="t">${tot}</span></div>
+      ${p.items.map(it => molRow(byN.get(it.it.n), it.amt)).join('')}
+      ${p.warn.map(w => `<div class="rw">${mEsc(w)}</div>`).join('')}</div>`;
   }).join('');
-  return `<div class="tbl-wrap"><table class="t st"><thead><tr><th>Молекула</th><th>Форма</th><th>Доза, сут</th><th>Приём</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="gs">${body}</div>`;
 }
-function scheduleHtml(pk) {
-  const col = s => {
-    const ps = pk.products.filter(p => p.slot === s);
-    if (!ps.length) return '';
-    return `<div class="scol"><div class="sh">${MITO_SLOT_N[s]}</div>${ps.map(p => `<div class="prod">
-      <div class="ph"><b>${p.no}. ${mEsc(FORM_SHORT[p.code] || p.n)}</b> <span class="muted">${p.code === 'КП' ? `${p.units} капс. · ${fmt(p.mg, 0)} мг` : p.ml ? `≈ ${p.units} кап.` : '1 ' + p.unitN}${p.food !== 'any' ? ' · ' + MITO_FOOD_N[p.food] : ''}</span></div>
-      <ul>${p.items.map(x => `<li>${mEsc(x.it.n)} — ${fmt(x.amt, 3)} ${mEsc(UNIT_N[siteDose(x.it.n, p.code).u] || siteDose(x.it.n, p.code).u)}</li>`).join('')}</ul>
-      ${p.warn.map(w => `<div class="c-crit small">${mEsc(w)}</div>`).join('')}</div>`).join('')}</div>`;
-  };
-  return `<div class="sched">${MITO_SLOTS.map(col).join('')}</div>`;
-}
-const card = (h, body, cls = '') => `<div class="card ${cls}"><div class="card-h"><h2>${h}</h2></div>${body}</div>`;
 
+const card = (h, body, cls = '') => `<div class="card ${cls}"><div class="card-h"><h2>${h}</h2></div>${body}</div>`;
 function combosHtml(c) {
   if (!c.inStack.length) return '';
   const P = {}; // по парам: «A + B — типы синергии»
@@ -11874,11 +11859,12 @@ function render() {
   const cb = mitoCombos(st, MS.cond);
   const stage2 = st.stage2.length ? `<div class="alist">${(pk2 ? pk2.list : []).map(x => `<div class="arow"><div><b>${mEsc(x.r.label)}</b>${x.r.kind === 'group' ? ` <span class="muted small">${mEsc(x.n)}</span>` : ''} — ${mEsc((FORM_SHORT[x.form] || x.formN).toLowerCase())}, ${fmt(x.amt, 3)} ${mEsc(x.unit)}</div>${rmBtn(x.r.key)}</div>`).join('')}</div>` : '';
   const combos = combosHtml(cb), opts = optionsHtml(cb);
+  const poly = `${pk1.poly.mols} молекул · ${pk1.poly.products} ${pk1.poly.products === 1 ? 'заказ' : pk1.poly.products < 5 ? 'заказа' : 'заказов'} · ${pk1.poly.intakes} ${pk1.poly.intakes === 1 ? 'приём' : 'приёма'} в день`;
   out.innerHTML = `
   <div class="card stage"><div class="card-h"><h2 class="st-${title[0]}">${mEsc(title[1])}</h2>
-    <div class="acts"><button class="btn primary" id="copyBtn" type="button">Копировать заказ</button><button class="btn" id="sendBtn" type="button">Отправить в конструктор заказов</button></div></div>${stageTable(pk1)}</div>
-  <div class="grid3">
-    ${card('Схема приёма (варианты)', scheduleHtml(pk1))}
+    <div class="acts"><button class="btn primary" id="copyBtn" type="button">Копировать заказ</button><button class="btn" id="sendBtn" type="button">Отправить в конструктор заказов</button></div></div>
+    <div class="sum">${poly}${ctl ? ` · контроль ${mEsc(ctl)}` : ''}</div>${stageHtml(pk1)}</div>
+  <div class="grid2">
     ${combos ? card('Удачные сочетания', combos) : ''}
     ${opts ? card('Варианты дополнения', opts) : ''}
   </div>
@@ -11935,15 +11921,19 @@ function mitoInit() {
     const t = e.target;
     if (t.closest('#copyBtn')) return mitoCopy(orderText());
     if (t.closest('#sendBtn')) return mitoSendOrder();
+    const op = t.closest('[data-open]');
+    if (op) { MS.open = MS.open === op.dataset.open ? null : op.dataset.open; return render(); }
     const rm = t.closest('[data-rm]'), ad = t.closest('[data-add]');
     if (rm) { const k = rm.dataset.rm; MS.add = MS.add.filter(x => x !== k); if (!MS.remove.includes(k)) MS.remove.push(k); render(); }
     if (ad) { const k = ad.dataset.add; MS.remove = MS.remove.filter(x => x !== k); if (!MS.add.includes(k)) MS.add.push(k); render(); }
   });
   out.addEventListener('change', e => {
     const t = e.target, d = t.dataset;
-    if (d.choice) MS.choice[d.choice] = t.value;
+    const ch = Object.keys(d).find(k => k.startsWith('choice-'));
+    if (ch) MS.choice[ch.slice(7)] = t.value;
+    else if (d.choice) MS.choice[d.choice] = t.value;
     else if (d.form) MS.form[d.form] = t.value;
-    else if (d.amt) MS.amt[d.amt] = +t.value > 0 ? +t.value : null;
+    else if (d.amt) MS.amt[d.amt] = +t.value > 0 ? +t.value * (+t.dataset.times || 1) : null; // в строке — доза на приём
     else if (d.slot) MS.slot[d.slot] = t.value;
     else if (d.times) MS.times[d.times] = +t.value;
     else return;
