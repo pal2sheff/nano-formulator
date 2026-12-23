@@ -12,7 +12,7 @@ const IND_SHORT = { phag: 'Фагоцитоз', nst: 'НСТ-тест', os: 'О�
   c1: 'Комплекс I', c2: 'Комплекс II', c3: 'Комплекс III', c4: 'Комплекс IV', c5: 'Комплекс V', memb: 'Мембрана', stress: 'Реакция на стресс', nonmito: 'Немитохондр. дыхание' };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-const MS = { open: null, parsed: null, prev: null, cond: [], choice: {}, add: [], remove: [], form: {}, amt: {}, slot: {}, times: {}, unlim: false, weeks: MITO_CFG.stage1Default, start: iso(new Date()) };
+const MS = { open: null, add2: [], parsed: null, prev: null, cond: [], choice: {}, add: [], remove: [], form: {}, amt: {}, slot: {}, times: {}, unlim: false, weeks: MITO_CFG.stage1Default, start: iso(new Date()) };
 let MLAST = null;
 
 /* ---------- pdf.js: библиотека и воркер встроены в страницу ---------- */
@@ -27,7 +27,7 @@ async function mitoReadPdf(file) {
 }
 function mitoSetReport(p, followup) {
   p.manual = {};
-  if (followup && MS.parsed) MS.prev = MS.parsed; else { MS.prev = null; MS.add = []; MS.remove = []; }
+  if (followup && MS.parsed) MS.prev = MS.parsed; else { MS.prev = null; MS.add = []; MS.add2 = []; MS.remove = []; }
   MS.parsed = p; render();
 }
 async function onPdf(input, followup) {
@@ -40,7 +40,7 @@ async function onPdf(input, followup) {
 
 /* ---------- Расчёт ---------- */
 function compute() {
-  const st = mitoStack(MS.parsed, { cond: MS.cond, choice: MS.choice, add: MS.add, remove: MS.remove, followup: !!MS.prev });
+  const st = mitoStack(MS.parsed, { cond: MS.cond, choice: MS.choice, add: MS.add, add2: MS.add2, remove: MS.remove, followup: !!MS.prev });
   const po = { form: MS.form, amt: MS.amt, slot: MS.slot, times: MS.times, unlim: MS.unlim };
   return { st, pk1: mitoPack(st.stage1, po), pk2: st.stage2.length ? mitoPack(st.stage2, po) : null };
 }
@@ -129,20 +129,20 @@ function stageHtml(pk) {
 
 const card = (h, body, cls = '') => `<div class="card ${cls}"><div class="card-h"><h2>${h}</h2></div>${body}</div>`;
 function combosHtml(c) {
-  if (!c.inStack.length) return '';
+  if (!c.inStack.length) return '<p class="muted small">Известных сочетаний в этом составе нет.</p>';
   const P = {}; // по парам: «A + B — типы синергии»
   c.inStack.forEach(g => g.pairs.forEach(p => { const k = p.a + ' + ' + p.b; (P[k] = P[k] || []).push(g.type.toLowerCase()); }));
   return `<div class="alist">${Object.entries(P).sort((a, b) => b[1].length - a[1].length).map(([k, ts]) => `<div class="arow"><div><b>${mEsc(k)}</b><div class="small c-ok">${mEsc(ts.join(', '))}</div></div></div>`).join('')}</div>`;
 }
-const optRow = o => `<div class="arow"><div><b>${mEsc(o.row.label)}</b>${o.row.kind === 'group' ? ` <span class="muted small">${mEsc(o.row.n)}</span>` : ''}
+const optRow = (o, st2) => `<div class="arow"><div><b>${mEsc(o.row.label)}</b>${o.row.kind === 'group' ? ` <span class="muted small">${mEsc(o.row.n)}</span>` : ''}
     ${o.syn.length ? `<div class="small c-ok">${o.syn.map(x => mEsc(`+ ${x.with}: ${x.types.join(', ').toLowerCase()}`)).join('<br>')}</div>` : ''}</div>
-    <button class="btn sm" data-add="${mEsc(o.row.key)}" type="button" title="Добавить в стек">+</button></div>`;
-function optionsHtml(c) {
-  if (!c.options.length) return '';
+    <button class="btn sm" data-${st2 ? 'add2' : 'add'}="${mEsc(o.row.key)}" type="button" title="Добавить">+</button></div>`;
+function optionsHtml(c, st2) {
+  if (!c.options.length) return '<p class="muted small">Нет совместимых вариантов.</p>';
   // сначала то, что подходит по анализу, затем остальной каталог бустеров — он один для любой комплектации
   const main = c.options.filter(o => o.row.sec !== 'rest'), rest = c.options.filter(o => o.row.sec === 'rest');
-  return `${main.length ? `<div class="alist">${main.map(optRow).join('')}</div>` : ''}
-    ${rest.length ? `<details class="zl more"><summary>остальные бустеры каталога: ${rest.length}</summary><div class="alist">${rest.map(optRow).join('')}</div></details>` : ''}`;
+  return `${main.length ? `<div class="alist">${main.map(o => optRow(o, st2)).join('')}</div>` : ''}
+    ${rest.length ? `<details class="zl more"><summary>остальные бустеры каталога: ${rest.length}</summary><div class="alist">${rest.map(o => optRow(o, st2)).join('')}</div></details>` : ''}`;
 }
 
 function render() {
@@ -154,22 +154,15 @@ function render() {
   const title = st.followup === 'activate' ? ['ok', 'Этап 2 — энергетическая активация'] : st.followup === 'continue' ? ['mod', 'Продолжение 1-го этапа']
     : st.stabilization ? ['mod', 'Этап 1 — стабилизация'] : ['ok', 'Этап 1'];
   const cb = mitoCombos(st, MS.cond);
-  const s2row = x => `<div class="arow"><div><b>${mEsc(x.r.label)}</b>${x.r.kind === 'group' ? ` <span class="muted small">${mEsc(x.n)}</span>` : ''} — ${mEsc((FORM_SHORT[x.form] || x.formN).toLowerCase())}, ${fmt(x.amt, 3)} ${mEsc(x.unit)}
-    ${x.r.afterStab ? `<div class="muted small">${mEsc([...new Set(x.r.afterStab.map(s => s.split(':')[0]))].join(', '))}</div>` : ''}</div>${rmBtn(x.r.key)}</div>`;
-  const s2 = pk2 ? pk2.list : [], act = s2.filter(x => !x.r.afterStab), later = s2.filter(x => x.r.afterStab);
-  const stage2 = st.stage2.length ? `${act.length ? `<div class="alist">${act.map(s2row).join('')}</div>` : ''}
-    ${later.length ? `<details class="zl more"><summary>разрешаются после стабилизации: ${later.length}</summary><div class="alist">${later.map(s2row).join('')}</div></details>` : ''}` : '';
-  const combos = combosHtml(cb), opts = optionsHtml(cb);
+  const cb2 = st.stage2.length ? mitoCombos(st, MS.cond, st.stage2) : null;
   const poly = `${pk1.poly.mols} молекул · ${pk1.poly.products} ${pk1.poly.products === 1 ? 'заказ' : pk1.poly.products < 5 ? 'заказа' : 'заказов'} · ${pk1.poly.intakes} ${pk1.poly.intakes === 1 ? 'приём' : 'приёма'} в день`;
-  out.innerHTML = `
-  <div class="card stage"><div class="card-h"><h2 class="st-${title[0]}">${mEsc(title[1])}</h2>
+  const screen = (main, c) => `<div class="screen"><div class="card stage">${main}</div>
+    <div class="side">${card('Удачные сочетания', combosHtml(c))}${card('Варианты дополнения', optionsHtml(c, c !== cb))}</div></div>`;
+  out.innerHTML = screen(`<div class="card-h"><h2 class="st-${title[0]}">${mEsc(title[1])}</h2>
     <div class="acts"><button class="btn primary" id="copyBtn" type="button">Копировать заказ</button><button class="btn" id="sendBtn" type="button">Отправить в конструктор заказов</button></div></div>
-    <div class="sum">${poly}${ctl ? ` · контроль ${mEsc(ctl)}` : ''}</div>${stageHtml(pk1)}</div>
-  <div class="grid2">
-    ${combos ? card('Удачные сочетания', combos) : ''}
-    ${opts ? card('Варианты дополнения', opts) : ''}
-  </div>
-  ${stage2 ? card(`Этап 2${ctl ? ' — после контроля ' + mEsc(ctl) : ''}`, stage2) : ''}`;
+    <div class="sum">${poly}${ctl ? ` · контроль ${mEsc(ctl)}` : ''}</div>${stageHtml(pk1)}`, cb)
+  + (st.stage2.length ? screen(`<div class="card-h"><h2>Этап 2${ctl ? ' — после контроля ' + mEsc(ctl) : ''}</h2></div>
+    <div class="sum">${pk2.poly.mols} молекул · ${pk2.poly.products} ${pk2.poly.products === 1 ? 'заказ' : pk2.poly.products < 5 ? 'заказа' : 'заказов'}</div>${stageHtml(pk2)}`, cb2) : '');
 }
 
 /* ---------- Пациент, параметры, «О методе» ---------- */
@@ -225,8 +218,10 @@ function mitoInit() {
     const op = t.closest('[data-open]');
     if (op) { MS.open = MS.open === op.dataset.open ? null : op.dataset.open; return render(); }
     const rm = t.closest('[data-rm]'), ad = t.closest('[data-add]');
-    if (rm) { const k = rm.dataset.rm; MS.add = MS.add.filter(x => x !== k); if (!MS.remove.includes(k)) MS.remove.push(k); render(); }
-    if (ad) { const k = ad.dataset.add; MS.remove = MS.remove.filter(x => x !== k); if (!MS.add.includes(k)) MS.add.push(k); render(); }
+    if (rm) { const k = rm.dataset.rm; MS.add = MS.add.filter(x => x !== k); MS.add2 = MS.add2.filter(x => x !== k); if (!MS.remove.includes(k)) MS.remove.push(k); render(); }
+    if (ad) { const k = ad.dataset.add; MS.remove = MS.remove.filter(x => x !== k); MS.add2 = MS.add2.filter(x => x !== k); if (!MS.add.includes(k)) MS.add.push(k); render(); }
+    const ad2 = t.closest('[data-add2]');
+    if (ad2) { const k = ad2.dataset.add2; MS.remove = MS.remove.filter(x => x !== k); MS.add = MS.add.filter(x => x !== k); if (!MS.add2.includes(k)) MS.add2.push(k); render(); }
   });
   out.addEventListener('change', e => {
     const t = e.target, d = t.dataset;

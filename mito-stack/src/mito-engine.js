@@ -61,7 +61,7 @@ function mitoNeedStab(parsed, cfg = MITO_CFG) {
 /* opts: cond — состояния пациента; choice — {группа: позиция}; add / remove — ключи, добавленные / убранные врачом */
 function mitoStack(parsed, opts = {}) {
   const cfg = opts.cfg || MITO_CFG, cond = opts.cond || [], choice = opts.choice || {};
-  const add = new Set(opts.add || []), remove = new Set(opts.remove || []);
+  const add = new Set(opts.add || []), add2 = new Set(opts.add2 || []), remove = new Set(opts.remove || []);
   const zones = mitoZones(parsed, cfg), active = zones.filter(z => z.state === 'active');
   const osHigh = ['z2', 'z3'].includes(parsedZone(parsed, 'os'));
   const stabWhy = mitoNeedStab(parsed, cfg);
@@ -135,7 +135,8 @@ function mitoStack(parsed, opts = {}) {
   });
   // решения врача: добавить / убрать
   out.rows.forEach(r => {
-    if (add.has(r.key) && r.sec !== 'core') { r.sec = 'core'; r.added = true; }
+    if (add2.has(r.key)) { r.sec = 'core'; r.stage = 2; r.added = true; } // добавлено врачом во 2-й этап
+    else if (add.has(r.key) && r.sec !== 'core') { r.sec = 'core'; r.added = true; }
     if (remove.has(r.key) && r.sec === 'core') { r.sec = 'extra'; r.why = 'убрано врачом'; r.removed = true; }
   });
   out.rows.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label, 'ru'));
