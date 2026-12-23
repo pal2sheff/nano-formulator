@@ -51,7 +51,20 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     const heads = await p.$$eval('#out h2', x => x.map(e => e.textContent));
     if (/осторожно|запрет|Исключено|Не в норме|решение за врачом/i.test(txt) || await p.$('#out .fnd') || await p.$('.tabs'))
       errs.push(`[${tag}] на странице остались пометки: ${(txt.match(/.{0,30}(осторожно|запрет|Исключено|Не в норме|решение за врачом).{0,30}/i) || [''])[0]}`);
-    if (!heads.includes('Удачные сочетания') || !heads.includes('Варианты дополнения')) errs.push(`[${tag}] блоки: ${heads.join(', ')}`);
+    if (!heads.includes('Удачные сочетания') || !heads.includes('Варианты дополнения') || !heads.includes('Схема приёма (варианты)')) errs.push(`[${tag}] блоки: ${heads.join(', ')}`);
+    // таблица этапа: без «Обоснования», форма без словесной оценки и предпочтительная первой, поля доз одной ширины
+    const st = await p.evaluate(() => ({
+      cols: [...document.querySelectorAll('#out .st thead th')].map(e => e.textContent.trim()).filter(Boolean),
+      rated: [...document.querySelectorAll('#out .st [data-form] option')].filter(o => /предпочтительно|можно|с ограничениями|нельзя/.test(o.textContent)).length,
+      firstBest: [...document.querySelectorAll('#out .st [data-form]')].every(s => s.options.length < 2 || !s.dataset.r),
+      doseW: [...new Set([...document.querySelectorAll('#out .dose')].map(e => Math.round(e.getBoundingClientRect().width)))].length,
+      zoneX: [...new Set([...document.querySelectorAll('#out .st td:nth-child(3) .sev')].map(e => Math.round(e.getBoundingClientRect().left)))].length,
+    }));
+    if (st.cols.join(',') !== 'Молекула,Форма,Доза, сут,Приём' || st.rated || st.doseW !== 1 || st.zoneX !== 1) errs.push(`[${tag}] таблица этапа: ${JSON.stringify(st)}`);
+    if (tag === 'desktop') { // три блока — в один ряд
+      const row = await p.$$eval('#out .grid3 > .card', c => ({ n: c.length, one: new Set(c.map(e => Math.round(e.getBoundingClientRect().top))).size === 1 }));
+      if (row.n !== 3 || !row.one) errs.push(`[desktop] ряд из трёх блоков: ${JSON.stringify(row)}`);
+    }
     const order = await p.evaluate(() => orderText());
     if (!/ЗАКАЗ 1:/.test(order) || /ФИО/.test(order)) errs.push(`[${tag}] текст заказа`);
     await p.click('#copyBtn');

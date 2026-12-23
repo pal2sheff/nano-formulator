@@ -7,7 +7,6 @@ const ZONE_SEV = { below: 'mod', sub: 'minor', prof: 'ok', ther: 'minor', ul: 'c
 const STATE_K = { active: 'act', norm: 'norm', skipped: 'skip', unknown: 'unk' };
 const STATE_T = { active: 'участвует в подборе', norm: 'норма', skipped: 'в Excel нет молекул для этой зоны', unknown: 'не распознан — выберите зону' };
 const TREND_K = { better: 'ok', worse: 'crit', same: 'minor', changed: 'mod', na: 'minor' };
-const RATING_N = { best: 'предпочтительно', ok: 'можно', limit: 'с ограничениями', no: 'нельзя', na: '—' };
 const FORM_SHORT = { СЛ: 'Капли сублингв.', КП: 'Капсулы', ТР: 'Троше', ГМ: 'Гамми' };
 const IND_SHORT = { phag: 'Фагоцитоз', nst: 'НСТ-тест', os: 'Оксидативный стресс', ca: 'Кальциевый стресс', prot: 'Белковый обмен', mito: 'Митохондр. активность', nadh: 'НАДН',
   c1: 'Комплекс I', c2: 'Комплекс II', c3: 'Комплекс III', c4: 'Комплекс IV', c5: 'Комплекс V', memb: 'Мембрана', stress: 'Реакция на стресс', nonmito: 'Немитохондр. дыхание' };
@@ -108,16 +107,16 @@ function stageTable(pk) {
   if (!pk.list.length) return '<p class="muted">Нет молекул.</p>';
   const rows = pk.list.map(x => {
     const r = x.r, key = x.n + '|' + x.form;
-    const fsel = `<select data-form="${mEsc(x.n)}" aria-label="Форма: ${mEsc(x.n)}">${x.forms.map(f => `<option value="${f.code}"${f.code === x.form ? ' selected' : ''}>${mEsc(FORM_SHORT[f.code] || f.n)} — ${RATING_N[f.rating] || '—'}</option>`).join('')}</select>`;
+    const fsel = `<select data-form="${mEsc(x.n)}" aria-label="Форма: ${mEsc(x.n)}">${x.forms.map(f => `<option value="${f.code}"${f.code === x.form ? ' selected' : ''}>${mEsc(FORM_SHORT[f.code] || f.n)}</option>`).join('')}</select>`;
     const rng = `суб ${fmt(x.d.sub, 3)} · проф ${fmt(x.d.prof, 3)} · тер ${fmt(x.d.ther, 3)} · макс ${fmt(x.d.max, 3)} ${x.unit}` + (x.d.ul != null ? ` · UL ${fmt(x.d.ul, 3)}` : '');
-    const dose = `<div class="dose" title="${mEsc(rng)}"><input type="number" min="0" step="any" value="${+x.amt.toFixed(3)}" data-amt="${mEsc(key)}" aria-label="Доза ${mEsc(x.n)}"><span class="u">${mEsc(x.unit)}</span>${x.zone ? mSev(ZONE_SEV[x.zone], x.zoneN, rng) : ''}</div>`;
+    const dose = `<div class="dose" title="${mEsc(rng)}"><input type="number" min="0" step="any" value="${+x.amt.toFixed(3)}" data-amt="${mEsc(key)}" aria-label="Доза ${mEsc(x.n)}"><span class="u">${mEsc(x.unit)}</span></div>${x.zone ? mSev(ZONE_SEV[x.zone], x.zoneN, rng) : ''}`;
     const slot = x.times === 2 ? 'morning' : x.slots[0];
     const ssel = `<div class="slotsel"><select data-slot="${mEsc(x.n)}" aria-label="Приём ${mEsc(x.n)}">${MITO_SLOTS.map(s => `<option value="${s}"${s === slot ? ' selected' : ''}>${MITO_SLOT_N[s]}</option>`).join('')}</select>
       <select data-times="${mEsc(x.n)}" aria-label="Приёмов в день ${mEsc(x.n)}"><option value="1"${x.times === 1 ? ' selected' : ''}>1×</option><option value="2"${x.times === 2 ? ' selected' : ''}>2×</option></select></div>
       ${x.food ? `<div class="muted small">${FOOD_N[x.food]}</div>` : ''}`;
-    return `<tr><td class="c-mol">${molCell(r)}</td><td data-l="Форма">${fsel}</td><td data-l="Доза, сут">${dose}${x.notes.filter(t => /^(ограничено|выше максимума)/.test(t)).map(t => `<div class="c-mod small">${mEsc(t)}</div>`).join('')}</td><td data-l="Приём">${ssel}</td><td class="why" data-l="Обоснование">${whyList(r)}</td><td class="c-rm">${rmBtn(r.key)}</td></tr>`;
+    return `<tr><td class="c-mol">${molCell(r)}</td><td data-l="Форма">${fsel}</td><td data-l="Доза, сут">${dose}${x.notes.filter(t => /^(ограничено|выше максимума)/.test(t)).map(t => `<div class="c-mod small">${mEsc(t)}</div>`).join('')}</td><td data-l="Приём">${ssel}</td><td class="c-rm">${rmBtn(r.key)}</td></tr>`;
   }).join('');
-  return `<div class="tbl-wrap"><table class="t st"><thead><tr><th>Молекула</th><th>Форма</th><th>Доза, сут</th><th>Приём</th><th>Обоснование</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="tbl-wrap"><table class="t st"><thead><tr><th>Молекула</th><th>Форма</th><th>Доза, сут</th><th>Приём</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function scheduleHtml(pk) {
   const col = s => {
@@ -159,12 +158,12 @@ function render() {
   out.innerHTML = `
   <div class="card stage"><div class="card-h"><h2 class="st-${title[0]}">${mEsc(title[1])}</h2>
     <div class="acts"><button class="btn primary" id="copyBtn" type="button">Копировать заказ</button><button class="btn" id="sendBtn" type="button">Отправить в конструктор заказов</button></div></div>${stageTable(pk1)}</div>
-  ${card('Схема приёма', scheduleHtml(pk1))}
-  <div class="grid2">
+  <div class="grid3">
+    ${card('Схема приёма (варианты)', scheduleHtml(pk1))}
     ${combos ? card('Удачные сочетания', combos) : ''}
     ${opts ? card('Варианты дополнения', opts) : ''}
-    ${stage2 ? card(`Этап 2${ctl ? ' — после контроля ' + mEsc(ctl) : ''}`, stage2) : ''}
-  </div>`;
+  </div>
+  ${stage2 ? card(`Этап 2${ctl ? ' — после контроля ' + mEsc(ctl) : ''}`, stage2) : ''}`;
 }
 
 /* ---------- Пациент, параметры, «О методе» ---------- */
