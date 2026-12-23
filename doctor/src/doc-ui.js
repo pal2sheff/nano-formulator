@@ -141,7 +141,7 @@ function molBtn(n, showPath) {
   return `<button type="button" class="mbtn${k >= 0 ? ' on' : ''}" data-sn="${esc(n)}">${k >= 0 ? `<span class="mnum">${k + 1}</span>` : ''}<span class="mname">${esc(n)}${p}</span>${statusHTML(n)}</button>`;
 }
 function renderCtor() {
-  $('#ftiles').innerHTML = SITE.forms.map(f => `<button type="button" class="ftile" data-form="${f.code}" aria-pressed="${f.code === S.form}">${fico(FORM_ICO[f.code])}<span><b>${f.code}</b> ${esc(f.n)}</span></button>`).join('');
+  $('#ftiles').innerHTML = SITE.forms.map(f => `<button type="button" class="ftile" data-form="${f.code}" aria-pressed="${f.code === S.form}">${fico(FORM_ICO[f.code])}<span>${esc(f.n)}</span></button>`).join('');
   $('#unlim').checked = !!S.unlim;
   const ths = thList(S.form);
   if (!ths.some(x => x.i === S.th) && ths.length) S.th = ths[0].i;
@@ -309,10 +309,9 @@ function pkHTML(r) {
 function formsHTML(FF, compact) {
   const groups = ['best', 'ok', 'limit', 'no'].map(k => [k, FF.rows.filter(r => r.rating === k)]).filter(g => g[1].length);
   const row = r => `<div class="frow ${r.rating}"><div class="fn">${esc(r.n)}${r.note ? ` <span class="muted small">· ${esc(r.note)}</span>` : ''}</div><div class="fr">${esc(r.reasons.join('; '))}</div></div>`;
-  return `<div class="card"><div class="card-h"><h2>Формы доставки</h2>${!compact ? '<span class="sub">в других формах — тот же уровень назначенной дозы по диапазону аптеки</span>' : ''}</div>
+  return `<div class="card"><div class="card-h"><h2>Формы доставки</h2></div>
     <div class="fgroups">${groups.map(([k, rs]) => `<div class="fgroup">${badge(RATING[k].k, RATING[k].t)}<div class="flist2">${rs.map(row).join('')}</div></div>`).join('')}</div>
     ${FF.split ? `<div class="snote"><b>Целиком ни одна форма не подходит. Разделить:</b> ${FF.split.map((g, i) => `${i + 1}) ${g.ids.map(id => esc(sn(id))).join(', ')} — ${esc(formName(g.form))}`).join('; ')}</div>` : ''}
-    ${FF.na.length ? `<div class="muted small" style="margin-top:10px">Нет в каталоге аптеки для этого состава (данных нет — это не противопоказание): ${FF.na.map(f => esc(formName(f)) + (FF.naWhy && FF.naWhy[f] && FF.naWhy[f] !== 'нет в каталоге' ? ' (' + esc(FF.naWhy[f].replace('нет в каталоге: ', 'нет: ')) + ')' : '')).join(', ')}</div>` : ''}
   </div>`;
 }
 function isFallback(x) { return x.c === 'preg' && x.sev === 2 && /недостаточно/.test(x.t); }
@@ -376,7 +375,7 @@ function renderMethod() {
 <h3>Противопоказания</h3><p>Для 17 клинических ситуаций (беременность, антикоагулянты, сахароснижающая терапия, гипертензия, антидепрессанты, гормонозависимые опухоли, щитовидная железа, печень, почки и др.) у каждого вещества отмечено: <b>противопоказано</b>, <b>с осторожностью</b> или <b>учесть</b>. Отмеченные состояния пациента выносятся в начало и определяют вердикт.</p>
 <h3>Мишени и пересечение путей метаболизма</h3><p>Для каждого вещества указаны рецепторы, ферменты-мишени, пути метаболизма и выведения, а также ферменты, которые вещество тормозит или ускоряет (DrugBank, Natural Medicines, обзоры по фармакокинетике; данные in vitro помечены). Показатель «Потенциальное пересечение путей метаболизма» считает, сколько веществ состава выводятся через один фермент (основной путь — 1, минорный — 0,5): 1 — один субстрат, 2 — умеренное, 3 и более — выраженное пересечение; ингибитор этого фермента в составе повышает уровень на ступень. Дозы, сродство и ёмкость фермента не учитываются, поэтому это сигнал для проверки, а не измеренная ферментативная нагрузка. Для высокоёмких путей (глюкуронидация, сульфатирование, почки) уровень не выше умеренного; при отмеченной ХБП учитываются почки. Ферменты, которые состав тормозит или ускоряет без собственных субстратов, показаны отдельно — это важно для других препаратов пациента. Общие мишени — рецепторы и ферменты, на которые действуют два и более вещества.</p>
 <h3>Схема приёма</h3><p>Время суток и связь с едой — по фармакологии (стимуляторы утром, седативные вечером, жирорастворимые с едой). Конфликтующие пары разносятся по разным приёмам (раскраска графа конфликтов).</p>
-<h3>Ограничения</h3><ul><li>Справочная оценка по базе из 268 активных веществ; не учитываются дозы, индивидуальные особенности и полный список принимаемых препаратов.</li><li>Перечень противопоказаний не исчерпывающий — для рецептурных препаратов действует инструкция.</li><li>Решение о назначении принимает врач.</li></ul>
+<h3>Ограничения</h3><ul><li>База — 268 активных веществ; дозы, индивидуальные особенности и полный список принимаемых препаратов не учитываются.</li><li>Перечень противопоказаний не исчерпывающий — для рецептурных препаратов действует инструкция.</li></ul>
 <h3>Источники</h3><ul><li>Natural Medicines Comprehensive Database; Stockley's Drug Interactions; Stockley's Herbal Medicines Interactions.</li><li>Инструкции по медицинскому применению рецептурных препаратов.</li><li>Обзорные публикации по отдельным сочетаниям (Shoba 1998 — пиперин и куркумин; Sekhar 2021 — GlyNAC и др.).</li></ul>`;
 }
 
@@ -391,9 +390,8 @@ function pkReport(r) {
 }
 function formsReport(F) {
   if (!F) return '';
-  const L = ['', 'Формы доставки' + (F.typical ? ' (в других формах — эквивалентный уровень дозы по диапазону аптеки)' : '') + ':'];
+  const L = ['', 'Формы доставки:'];
   ['best', 'ok', 'limit', 'no'].forEach(k => { const rs = F.rows.filter(r => r.rating === k); if (rs.length) L.push(`  ${RATING[k].t}: ` + rs.map(r => r.n + (r.reasons.length && k !== 'best' ? ` (${r.reasons[0]})` : '')).join('; ')); });
-  if (F.na && F.na.length) L.push('  Нет в каталоге аптеки (не противопоказание): ' + F.na.map(f => formName(f) + (F.naWhy && F.naWhy[f] && F.naWhy[f] !== 'нет в каталоге' ? ' (' + F.naWhy[f].replace('нет в каталоге: ', 'нет: ') + ')' : '')).join('; '));
   if (F.split) L.push('  Разделить: ' + F.split.map((g, i) => `${i + 1}) ${g.ids.map(sn).join(', ')} — ${formName(g.form).toLowerCase()}`).join('; '));
   return '\n' + L.join('\n');
 }
