@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Митобустеры</title>
+<meta name="claude:search" content="Митобустеры — калькулятор для врача: по отчёту МИТОпаспорта (MITOLAB) подбирает молекулы, дозы, формы и схему приёма по этапам. Врач загружает PDF или открывает образец, меняет зоны, дозы и формы, добавляет варианты и копирует заказ.">
+<meta name="description" content="Подбор нутрицевтиков по отчёту MITOLAB и правилам врача: этапы, дозы, формы и схема приёма.">
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><h1>Митобустеры</h1></div>
+  </div>
+</header>
+
+<main class="wide">
+  <section id="tab-stack">
+    <div class="card bar">
+      <div class="bar-row">
+        <label class="btn primary file"><input type="file" id="pdf1" accept="application/pdf,.pdf">Загрузить PDF</label>
+        <button class="btn" id="demoBtn" type="button">Образец</button>
+        <label class="btn file" id="upl2" hidden><input type="file" id="pdf2" accept="application/pdf,.pdf">Повторный анализ</label>
+        <span class="bar-sp"></span>
+        <div class="fld inl"><label for="variant">Комплектация</label><div class="in"><select id="variant"></select></div></div>
+        <div class="fld inl"><label for="weeks">1-й этап</label><div class="in"><select id="weeks"></select></div></div>
+        <div class="fld inl"><label for="start">Начало</label><div class="in"><input type="date" id="start"></div></div>
+        <label class="unlim"><input type="checkbox" id="unlim"> Без ограничения максимума</label>
+      </div>
+      <details class="pbox" id="condBox">
+        <summary><b>Пациент</b> <span class="sub" id="condN"></span></summary>
+        <div class="conds" id="conds"></div>
+      </details>
+    </div>
+    <details class="card anbox" id="anBox" hidden open>
+      <summary><b>Анализ</b> <span class="sub" id="anDate"></span></summary>
+      <div id="an"></div>
+    </details>
+    <div id="out"></div>
+  </section>
+</main>
+<div class="disclaimer">Справочная оценка; решение принимает врач.</div>
+<div class="tip" id="tip" hidden></div>
+
+<script id="db" type="application/json">/*DB*/</script>
+<script id="demo" type="application/json">/*DEMO*/</script>
+<script>
+/*PDFWORKER*/
+</script>
+<script>
+/*PDFJS*/
+</script>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

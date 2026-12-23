@@ -1,0 +1,14 @@
+{
+  "name": "mito-stack",
+  "private": true,
+  "description": "Митобустеры: подбор нутрицевтиков по отчёту MITOLAB и правилам врача",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test test/mito.test.js",
+    "test:browser": "node test/browser.js",
+    "rules": "python3 tools/import_rules.py data/rules_source.xlsx data/name_map.json data/mito_rules.json"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "3.11.174"
+  }
+}

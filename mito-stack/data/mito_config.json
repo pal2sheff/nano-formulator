@@ -1,0 +1,160 @@
+{
+  "_comment": "Параметры сведения правил и раскладки. Решения врача 17.11.2026: кальциевый стресс 0–29,9 запускает подбор (нет в normZones); список активаторов подтверждён.",
+  "normZones": {
+    "phag": "z3",
+    "nst": "z3",
+    "os": "z1",
+    "prot": "z3",
+    "mito": "z3",
+    "nadh": "z3"
+  },
+  "severeZones": {
+    "phag": [
+      "z1",
+      "z5"
+    ],
+    "nst": [
+      "z1",
+      "z5"
+    ],
+    "os": [
+      "z3"
+    ],
+    "ca": [
+      "z3"
+    ],
+    "prot": [
+      "z1",
+      "z4"
+    ],
+    "mito": [
+      "z1",
+      "z4"
+    ],
+    "nadh": [
+      "z1",
+      "z5"
+    ]
+  },
+  "tierBonus": 0.5,
+  "cautionFactor": 0.5,
+  "coreMin": 2,
+  "needStabilization": {
+    "os": [
+      "z2",
+      "z3"
+    ],
+    "ca": [
+      "z2",
+      "z3"
+    ],
+    "memb": [
+      "z1",
+      "z3",
+      "z4"
+    ],
+    "nadh": [
+      "z4",
+      "z5"
+    ]
+  },
+  "activators": [
+    "group:nadprec",
+    "NADH",
+    "PQQ",
+    "group:choline",
+    "Метиленовый синий"
+  ],
+  "stage1Weeks": [
+    8,
+    10,
+    12
+  ],
+  "stage1Default": 10,
+  "formOrder": [
+    "СЛ",
+    "КП",
+    "ТР"
+  ],
+  "capsuleMaxMg": 700,
+  "capsulesPerIntake": 2,
+  "dropsPerMl": 20,
+  "healthyZones": {
+    "phag": "z3",
+    "nst": "z3",
+    "os": "z1",
+    "ca": "z1",
+    "prot": "z3",
+    "mito": "z3",
+    "nadh": "z3"
+  },
+  "variants": [
+    {
+      "id": "light",
+      "n": "MITO Light (ФАН)",
+      "ind": [
+        "phag",
+        "nst",
+        "os",
+        "prot",
+        "mito"
+      ]
+    },
+    {
+      "id": "standart",
+      "n": "MITO Standart",
+      "ind": [
+        "phag",
+        "nst",
+        "os",
+        "prot",
+        "mito",
+        "ca",
+        "nadh"
+      ]
+    },
+    {
+      "id": "pro",
+      "n": "MITO Pro",
+      "ind": [
+        "phag",
+        "nst",
+        "os",
+        "prot",
+        "mito",
+        "ca",
+        "nadh",
+        "c1",
+        "c5",
+        "memb",
+        "stress",
+        "nonmito"
+      ],
+      "optional": [
+        "c3"
+      ]
+    },
+    {
+      "id": "max",
+      "n": "MITO Max",
+      "ind": [
+        "phag",
+        "nst",
+        "os",
+        "prot",
+        "mito",
+        "ca",
+        "nadh",
+        "c1",
+        "c5",
+        "memb",
+        "stress",
+        "nonmito",
+        "c2",
+        "c3",
+        "c4"
+      ]
+    }
+  ],
+  "_variants": "Комплектации бланка MITOLAB (mitolab.kz: MITO Light, Standart, Pro; бланки Max). Определяются по найденным показателям; врач может выбрать вручную."
+}
