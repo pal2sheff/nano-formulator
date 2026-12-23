@@ -92,11 +92,6 @@ function renderAnalysis() {
 }
 
 /* ---------- Стек ---------- */
-const whyList = r => {
-  const L = [];
-  if (r.from.length) L.push(`<details class="zl"><summary>${r.from.length} ${r.from.length === 1 ? 'зона' : r.from.length < 5 ? 'зоны' : 'зон'}</summary><div>${r.from.map(mEsc).join('<br>')}</div></details>`);
-  return L.join('');
-};
 function molCell(r) {
   let h = `<div class="mn" title="Балл ${fmt(r.score, 1)}: сумма весов зон, где рекомендовано">${mEsc(r.label)}</div>`;
   if (r.kind === 'group') h += `<select class="gsel" data-choice="${r.group}" aria-label="Позиция группы ${mEsc(r.label)}">${mitoGroupMembers(r.group).map(n => `<option${n === r.n ? ' selected' : ''}>${mEsc(n)}</option>`).join('')}</select>`;
@@ -139,11 +134,15 @@ function combosHtml(c) {
   c.inStack.forEach(g => g.pairs.forEach(p => { const k = p.a + ' + ' + p.b; (P[k] = P[k] || []).push(g.type.toLowerCase()); }));
   return `<div class="alist">${Object.entries(P).sort((a, b) => b[1].length - a[1].length).map(([k, ts]) => `<div class="arow"><div><b>${mEsc(k)}</b><div class="small c-ok">${mEsc(ts.join(', '))}</div></div></div>`).join('')}</div>`;
 }
+const optRow = o => `<div class="arow"><div><b>${mEsc(o.row.label)}</b>${o.row.kind === 'group' ? ` <span class="muted small">${mEsc(o.row.n)}</span>` : ''}
+    ${o.syn.length ? `<div class="small c-ok">${o.syn.map(x => mEsc(`+ ${x.with}: ${x.types.join(', ').toLowerCase()}`)).join('<br>')}</div>` : ''}</div>
+    <button class="btn sm" data-add="${mEsc(o.row.key)}" type="button" title="Добавить в стек">+</button></div>`;
 function optionsHtml(c) {
   if (!c.options.length) return '';
-  return `<div class="alist">${c.options.map(o => `<div class="arow"><div><b>${mEsc(o.row.label)}</b>${o.row.kind === 'group' ? ` <span class="muted small">${mEsc(o.row.n)}</span>` : ''}
-    ${o.syn.length ? `<div class="small c-ok">${o.syn.map(x => mEsc(`+ ${x.with}: ${x.types.join(', ').toLowerCase()}`)).join('<br>')}</div>` : ''}</div>
-    <button class="btn sm" data-add="${mEsc(o.row.key)}" type="button" title="Добавить в стек">+</button></div>`).join('')}</div>`;
+  // сначала то, что подходит по анализу, затем остальной каталог бустеров — он один для любой комплектации
+  const main = c.options.filter(o => o.row.sec !== 'rest'), rest = c.options.filter(o => o.row.sec === 'rest');
+  return `${main.length ? `<div class="alist">${main.map(optRow).join('')}</div>` : ''}
+    ${rest.length ? `<details class="zl more"><summary>остальные бустеры каталога: ${rest.length}</summary><div class="alist">${rest.map(optRow).join('')}</div></details>` : ''}`;
 }
 
 function render() {
@@ -155,7 +154,11 @@ function render() {
   const title = st.followup === 'activate' ? ['ok', 'Этап 2 — энергетическая активация'] : st.followup === 'continue' ? ['mod', 'Продолжение 1-го этапа']
     : st.stabilization ? ['mod', 'Этап 1 — стабилизация'] : ['ok', 'Этап 1'];
   const cb = mitoCombos(st, MS.cond);
-  const stage2 = st.stage2.length ? `<div class="alist">${(pk2 ? pk2.list : []).map(x => `<div class="arow"><div><b>${mEsc(x.r.label)}</b>${x.r.kind === 'group' ? ` <span class="muted small">${mEsc(x.n)}</span>` : ''} — ${mEsc((FORM_SHORT[x.form] || x.formN).toLowerCase())}, ${fmt(x.amt, 3)} ${mEsc(x.unit)}</div>${rmBtn(x.r.key)}</div>`).join('')}</div>` : '';
+  const s2row = x => `<div class="arow"><div><b>${mEsc(x.r.label)}</b>${x.r.kind === 'group' ? ` <span class="muted small">${mEsc(x.n)}</span>` : ''} — ${mEsc((FORM_SHORT[x.form] || x.formN).toLowerCase())}, ${fmt(x.amt, 3)} ${mEsc(x.unit)}
+    ${x.r.afterStab ? `<div class="muted small">${mEsc([...new Set(x.r.afterStab.map(s => s.split(':')[0]))].join(', '))}</div>` : ''}</div>${rmBtn(x.r.key)}</div>`;
+  const s2 = pk2 ? pk2.list : [], act = s2.filter(x => !x.r.afterStab), later = s2.filter(x => x.r.afterStab);
+  const stage2 = st.stage2.length ? `${act.length ? `<div class="alist">${act.map(s2row).join('')}</div>` : ''}
+    ${later.length ? `<details class="zl more"><summary>разрешаются после стабилизации: ${later.length}</summary><div class="alist">${later.map(s2row).join('')}</div></details>` : ''}` : '';
   const combos = combosHtml(cb), opts = optionsHtml(cb);
   const poly = `${pk1.poly.mols} молекул · ${pk1.poly.products} ${pk1.poly.products === 1 ? 'заказ' : pk1.poly.products < 5 ? 'заказа' : 'заказов'} · ${pk1.poly.intakes} ${pk1.poly.intakes === 1 ? 'приём' : 'приёма'} в день`;
   out.innerHTML = `

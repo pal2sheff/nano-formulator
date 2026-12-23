@@ -9,7 +9,7 @@ const inject = js => js.replace('/*SITE*/null', () => fs.readFileSync(path.join(
   .replace('/*MITO_RULES*/null', () => fs.readFileSync(path.join(root, 'data/mito_rules.json'), 'utf8').trim())
   .replace('/*MITO_CFG*/null', () => fs.readFileSync(path.join(root, 'data/mito_config.json'), 'utf8').trim());
 const EXPORT = ['SITE', 'BY', 'sid', 'siteDose', 'zoneOf', 'siteInc', 'analyzeDoc', 'contraFor', 'dupKey', 'CONDITIONS', 'synBetween', 'extractLines', 'parseReport', 'parsedZone', 'MITO_RULES', 'MITO_CFG',
-  'mitoZones', 'mitoStack', 'mitoDynamics', 'mitoGroupMembers', 'mitoCombos', 'mitoPack', 'mitoOrderText', 'mitoOrderPayload'];
+  'mitoZones', 'mitoStack', 'mitoDynamics', 'mitoGroupMembers', 'mitoCombos', 'MITO_ALL', 'mitoPack', 'mitoOrderText', 'mitoOrderPayload'];
 function load() {
   const json = fs.readFileSync(path.join(tech, 'data/molecules.json'), 'utf8');
   const ctx = { document: { getElementById: () => ({ textContent: json }) }, console };

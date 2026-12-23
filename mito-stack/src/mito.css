@@ -67,6 +67,11 @@ main.wide, .top-in { max-width: 1680px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .grid2 > .card { margin-top: 0 !important; }
 .grid2 > .card { margin-top: 0 !important; }
+details.zl > summary { cursor: pointer; color: var(--text-2); font-size: 13px; list-style: none; margin-top: 8px; }
+details.zl > summary::-webkit-details-marker { display: none; }
+details.zl > summary::before { content: '▸ '; color: var(--muted); }
+details.zl[open] > summary::before { content: '▾ '; }
+details.zl .alist { margin-top: 6px; max-height: 420px; overflow: auto; }
 .alist { display: flex; flex-direction: column; gap: 6px; }
 .arow { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13.5px; }
 .arow > div { min-width: 0; }
